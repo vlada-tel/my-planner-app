@@ -6,15 +6,15 @@ import type { Data } from '@/lib/useData'
 import { exportAll, importAll } from '@/lib/db'
 import { dayScore, doneKey, habitProgress, hourlyBars, streak, tasksForDate, weekScore, weeklyBars } from '@/lib/logic'
 import { addDays, formatShort, minToTime, today, weekday, WEEKDAYS_SHORT } from '@/lib/date'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Segmented } from '@/components/ui/tabs'
-import { Button } from '@/components/ui/button'
-import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { BarButton, Sheet, SheetBar, SheetBody } from '@/components/ui/sheet'
+import { Page, NavIcon } from '@/components/ui/page'
+import { Row, Section } from '@/components/ui/list'
 import { cn } from '@/lib/utils'
 
 type Mode = 'day' | 'week'
-const TASK_COLOR = '#3b82f6'
-const HABIT_COLOR = '#fb923c'
+const TASK_COLOR = 'var(--sys-blue)'
+const HABIT_COLOR = 'var(--sys-orange)'
 
 export function Dashboard({ data }: { data: Data }) {
   const [mode, setMode] = useState<Mode>('day')
@@ -45,14 +45,14 @@ export function Dashboard({ data }: { data: Data }) {
     .slice(0, 5)
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Огляд</h1>
-        <Button variant="ghost" size="icon" onClick={() => setSettings(true)} aria-label="Дані й бекап">
+    <Page
+      title="Огляд"
+      actions={
+        <NavIcon onClick={() => setSettings(true)} aria-label="Дані й бекап">
           <Settings />
-        </Button>
-      </header>
-
+        </NavIcon>
+      }
+    >
       <Segmented
         value={mode}
         onChange={setMode}
@@ -62,66 +62,57 @@ export function Dashboard({ data }: { data: Data }) {
         ]}
       />
 
-      <Card>
-        <CardHeader>
-          <span className="text-muted-foreground text-sm">{mode === 'day' ? 'Виконано сьогодні' : 'Середнє за тиждень'}</span>
-          <div className="flex items-end justify-between gap-2">
-            <span className="text-4xl font-bold tracking-tight tabular-nums">{cur.pct === null ? '—' : `${cur.pct}%`}</span>
+      {/* Головна картка — як «Екранний час» */}
+      <div className="bg-surface flex flex-col gap-4 rounded-[10px] p-4">
+        <div>
+          <div className="text-label-2 text-footnote">{mode === 'day' ? 'Виконано сьогодні' : 'Середнє за тиждень'}</div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[34px] leading-[41px] font-bold tracking-tight tabular-nums">{cur.pct === null ? '—' : `${cur.pct}%`}</span>
             {delta !== null && (
-              <span className={cn('mb-1 inline-flex items-center gap-1 text-sm font-medium', delta >= 0 ? 'text-green-600' : 'text-red-500')}>
+              <span className={cn('inline-flex items-center gap-1 text-footnote font-medium', delta >= 0 ? 'text-sys-green' : 'text-sys-red')}>
                 {delta >= 0 ? <TrendingUp className="size-4" /> : <TrendingDown className="size-4" />}
                 {delta > 0 ? '+' : ''}
-                {delta}% від {mode === 'day' ? 'учора' : 'минулого тижня'}
+                {delta}% від {mode === 'day' ? 'учора' : 'мин. тижня'}
               </span>
             )}
           </div>
-        </CardHeader>
-        <CardContent>{mode === 'day' ? <DayChart data={data} /> : <WeekChart data={data} />}</CardContent>
-        <CardContent className="text-muted-foreground flex gap-4 text-xs">
+        </div>
+        {mode === 'day' ? <DayChart data={data} /> : <WeekChart data={data} />}
+        <div className="text-label-2 flex gap-4 text-caption">
           <Legend color={TASK_COLOR} label="Задачі" />
           <Legend color={HABIT_COLOR} label="Звички" />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Ще не зроблено сьогодні</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2.5">
-          {!todo.length && <p className="text-muted-foreground text-sm">Все закрито. Можна йти чілити 🎉</p>}
-          {todo.slice(0, 6).map((x) => (
-            <div key={x.key} className="flex items-center gap-3 text-sm">
-              <span className="text-lg">{x.emoji}</span>
-              <span className="flex-1 truncate">{x.title}</span>
-              <span className="text-muted-foreground tabular-nums">{x.meta}</span>
-            </div>
-          ))}
-          {todo.length > 6 && <p className="text-muted-foreground text-xs">і ще {todo.length - 6}</p>}
-        </CardContent>
-      </Card>
+      <Section header="Ще не зроблено сьогодні">
+        {!todo.length && <Row className="text-label-2">Все закрито. Можна йти чілити 🎉</Row>}
+        {todo.slice(0, 6).map((x) => (
+          <Row key={x.key} inset={50}>
+            <span className="w-6 text-center text-xl">{x.emoji}</span>
+            <span className="flex-1 truncate">{x.title}</span>
+            <span className="text-label-2 tabular-nums">{x.meta}</span>
+          </Row>
+        ))}
+        {todo.length > 6 && <Row className="text-label-2 text-subhead">і ще {todo.length - 6}</Row>}
+      </Section>
 
       {streaks.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Вогники</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2.5">
-            {streaks.map(({ h, s }) => (
-              <div key={h.id} className="flex items-center gap-3 text-sm">
-                <span className="text-lg">{h.emoji}</span>
-                <span className="flex-1 truncate">{h.name}</span>
-                <span className="inline-flex items-center gap-1 font-semibold text-orange-500 tabular-nums">
-                  <Flame className="size-4 fill-current" />
-                  {s.value} {s.unit}
-                </span>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+        <Section header="Вогники">
+          {streaks.map(({ h, s }) => (
+            <Row key={h.id} inset={50}>
+              <span className="w-6 text-center text-xl">{h.emoji}</span>
+              <span className="flex-1 truncate">{h.name}</span>
+              <span className="text-sys-orange inline-flex items-center gap-1 font-semibold tabular-nums">
+                <Flame className="size-4 fill-current" />
+                {s.value} {s.unit}
+              </span>
+            </Row>
+          ))}
+        </Section>
       )}
 
       <DataSheet open={settings} onOpenChange={setSettings} />
-    </div>
+    </Page>
   )
 }
 
@@ -138,7 +129,7 @@ function Legend({ color, label }: { color: string; label: string }) {
 function StackBar({ tasks, habits, max }: { tasks: number; habits: number; max: number }) {
   const h = (n: number) => `${(n / max) * 100}%`
   return (
-    <div className="bg-muted/60 flex h-full w-full flex-col justify-end overflow-hidden rounded-[3px]">
+    <div className="bg-fill-4 flex h-full w-full flex-col justify-end overflow-hidden rounded-[3px]">
       <div style={{ height: h(habits), background: HABIT_COLOR }} />
       <div style={{ height: h(tasks), background: TASK_COLOR }} />
     </div>
@@ -158,7 +149,7 @@ function DayChart({ data }: { data: Data }) {
           </div>
         ))}
       </div>
-      <div className="text-muted-foreground mt-1 flex justify-between text-[10px] tabular-nums">
+      <div className="text-label-2 mt-1 flex justify-between text-[10px] tabular-nums">
         <span>00</span>
         <span>06</span>
         <span>12</span>
@@ -181,8 +172,8 @@ function WeekChart({ data }: { data: Data }) {
       <div className="relative flex h-28 items-end gap-2">
         {/* пунктир середнього, як у Екранному часі */}
         {avg > 0 && (
-          <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-green-500" style={{ bottom: `${(avg / max) * 100}%` }}>
-            <span className="absolute -top-4 right-0 text-[10px] font-medium text-green-600">сер. {Math.round(avg)}</span>
+          <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-sys-green" style={{ bottom: `${(avg / max) * 100}%` }}>
+            <span className="absolute -top-4 right-0 text-[10px] font-medium text-sys-green">сер. {Math.round(avg)}</span>
           </div>
         )}
         {bars.map((b) => (
@@ -193,12 +184,12 @@ function WeekChart({ data }: { data: Data }) {
       </div>
       <div className="mt-1 flex gap-2">
         {bars.map((b) => (
-          <span key={b.date} className={cn('text-muted-foreground flex-1 text-center text-[10px]', b.date === t && 'text-foreground font-semibold')}>
+          <span key={b.date} className={cn('text-label-2 flex-1 text-center text-[10px]', b.date === t && 'text-label font-semibold')}>
             {WEEKDAYS_SHORT[weekday(b.date)]}
           </span>
         ))}
       </div>
-      <p className="text-muted-foreground mt-2 text-xs">
+      <p className="text-label-2 mt-2 text-xs">
         {formatShort(bars[0].date)} – {formatShort(bars[6].date)}
       </p>
     </div>
@@ -210,34 +201,29 @@ function DataSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bo
   const file = useRef<HTMLInputElement>(null)
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>Дані</SheetTitle>
-        </SheetHeader>
-        <SheetBody>
-          <p className="text-muted-foreground text-sm">
-            Усе зберігається тільки на цьому телефоні, без серверів. Час від часу зберігай бекап у Файли або iCloud, щоб нічого не загубити.
-          </p>
-          <Button size="lg" onClick={exportAll}>
+      <SheetBar title="Дані" right={<BarButton strong onClick={() => onOpenChange(false)}>Готово</BarButton>} />
+      <SheetBody>
+        <Section footer="Усе зберігається тільки на цьому телефоні, без серверів. Час від часу зберігай бекап у Файли або iCloud, щоб нічого не загубити.">
+          <Row onClick={exportAll} className="text-accent">
             Зберегти бекап
-          </Button>
-          <Button size="lg" variant="outline" onClick={() => file.current?.click()}>
+          </Row>
+          <Row onClick={() => file.current?.click()} className="text-accent">
             Відновити з бекапу
-          </Button>
-          <input
-            ref={file}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={async (e) => {
-              const f = e.target.files?.[0]
-              if (!f || !confirm('Замінити всі поточні дані даними з файлу?')) return
-              await importAll(f)
-              onOpenChange(false)
-            }}
-          />
-        </SheetBody>
-      </SheetContent>
+          </Row>
+        </Section>
+        <input
+          ref={file}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={async (e) => {
+            const f = e.target.files?.[0]
+            if (!f || !confirm('Замінити всі поточні дані даними з файлу?')) return
+            await importAll(f)
+            onOpenChange(false)
+          }}
+        />
+      </SheetBody>
     </Sheet>
   )
 }

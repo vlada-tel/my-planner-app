@@ -1,13 +1,14 @@
-// Таб «Звички» (як Evoday): картки або рядки, тап = відмітка, вогник = ударний режим
+// Таб «Звички» (як Evoday): картки або список, тап = відмітка, вогник = ударний режим
 import { useState } from 'react'
-import { Flame, LayoutGrid, MoreHorizontal, Plus, Rows3 } from 'lucide-react'
+import { Flame, LayoutGrid, List, Plus } from 'lucide-react'
 import type { Data } from '@/lib/useData'
 import type { Habit } from '@/lib/db'
 import { countOn, habitProgress, streak, tapHabit } from '@/lib/logic'
 import { addDays, today, WEEKDAYS_SHORT, weekday } from '@/lib/date'
-import { Button } from '@/components/ui/button'
-import { Segmented } from '@/components/ui/tabs'
-import { EmptyState } from '@/components/common'
+import { colorVar, tint } from '@/lib/colors'
+import { Page, NavIcon } from '@/components/ui/page'
+import { Row, Section } from '@/components/ui/list'
+import { EmojiTile, EmptyState, ProgressRing } from '@/components/common'
 import { HabitSheet } from './HabitSheet'
 import { cn } from '@/lib/utils'
 
@@ -19,7 +20,8 @@ export function Habits({ data }: { data: Data }) {
   const [open, setOpen] = useState(false)
   const date = today()
 
-  const changeView = (v: View) => {
+  const toggleView = () => {
+    const v = view === 'cards' ? 'rows' : 'cards'
     setView(v)
     localStorage.setItem('habitView', v)
   }
@@ -28,39 +30,50 @@ export function Habits({ data }: { data: Data }) {
     setOpen(true)
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Звички</h1>
-        <div className="flex items-center gap-2">
-          <Segmented
-            className="w-24"
-            value={view}
-            onChange={changeView}
-            options={[
-              { value: 'cards', label: <LayoutGrid className="size-4" /> },
-              { value: 'rows', label: <Rows3 className="size-4" /> },
-            ]}
-          />
-          <Button size="icon" onClick={() => openEditor()} aria-label="Додати звичку">
-            <Plus />
-          </Button>
-        </div>
-      </header>
+  const items = data.habits.map((h) => ({
+    h,
+    p: habitProgress(h, data.idx, date),
+    s: streak(h, data.idx, date),
+    onTap: () => tapHabit(h, data.idx, date, data.tasks, data.doneSet),
+    onEdit: () => openEditor(h),
+  }))
+  const doneCount = items.filter((i) => i.p.complete).length
 
+  return (
+    <Page
+      title="Звички"
+      subtitle={data.habits.length ? `${doneCount} з ${data.habits.length} виконано` : undefined}
+      actions={
+        <>
+          <NavIcon onClick={toggleView} aria-label="Змінити вигляд">
+            {view === 'cards' ? <List /> : <LayoutGrid />}
+          </NavIcon>
+          <NavIcon onClick={() => openEditor()} aria-label="Додати звичку">
+            <Plus />
+          </NavIcon>
+        </>
+      }
+    >
       {!data.habits.length && <EmptyState emoji="🌱" title="Ще жодної звички" text="Тисни «+» і додай першу. Наприклад, вправи для стоп на 10 хв" />}
 
-      <div className={cn(view === 'cards' ? 'grid grid-cols-2 gap-3' : 'flex flex-col gap-2')}>
-        {data.habits.map((h) => {
-          const p = habitProgress(h, data.idx, date)
-          const s = streak(h, data.idx, date)
-          const props = { h, p, s, data, onTap: () => tapHabit(h, data.idx, date, data.tasks, data.doneSet), onEdit: () => openEditor(h) }
-          return view === 'cards' ? <HabitCard key={h.id} {...props} /> : <HabitRow key={h.id} {...props} />
-        })}
-      </div>
+      {view === 'cards' ? (
+        <div className="grid grid-cols-2 gap-3">
+          {items.map((it) => (
+            <HabitCard key={it.h.id} {...it} data={data} />
+          ))}
+        </div>
+      ) : (
+        data.habits.length > 0 && (
+          <Section>
+            {items.map((it) => (
+              <HabitRow key={it.h.id} {...it} data={data} />
+            ))}
+          </Section>
+        )
+      )}
 
       <HabitSheet open={open} onOpenChange={setOpen} habit={editing} />
-    </div>
+    </Page>
   )
 }
 
@@ -74,33 +87,34 @@ interface ItemProps {
 }
 
 function kindLabel(h: Habit) {
-  if (h.kind === 'daily') return 'щодня'
-  if (h.kind === 'perDay') return `${h.target}× на день`
-  return `${h.target}× на тиждень`
+  const dur = h.duration === 1 ? '1 хв' : h.duration >= 60 ? `${h.duration / 60} год` : `${h.duration} хв`
+  if (h.kind === 'daily') return `Щодня · ${dur}`
+  if (h.kind === 'perDay') return `${h.target}× на день · ${dur}`
+  return `${h.target}× на тиждень · ${dur}`
 }
 
-function StreakBadge({ s, active }: { s: ItemProps['s']; active: boolean }) {
+function StreakBadge({ s }: { s: ItemProps['s'] }) {
   return (
-    <span className={cn('inline-flex items-center gap-0.5 text-sm font-semibold tabular-nums', s.value ? (active ? 'text-orange-500' : 'text-orange-400/70') : 'text-muted-foreground/50')}>
-      <Flame className={cn('size-4', s.value && 'fill-current')} />
-      {s.value}
-      <span className="text-xs font-medium">{s.unit}</span>
+    <span className={cn('inline-flex items-center gap-0.5 text-footnote font-semibold tabular-nums', s.value ? 'text-sys-orange' : 'text-label-3')}>
+      <Flame className={cn('size-3.5', s.value && 'fill-current')} />
+      {s.value} {s.unit}
     </span>
   )
 }
 
-/** Останні 7 днів крапочками */
+/** Останні 7 днів квадратиками */
 function WeekDots({ h, data }: { h: Habit; data: Data }) {
   const target = h.kind === 'perDay' ? h.target : 1
   return (
-    <div className="flex gap-1">
+    <div className="flex gap-[3px]">
       {Array.from({ length: 7 }, (_, i) => {
         const d = addDays(today(), i - 6)
         const n = countOn(data.idx, h.id, d)
+        const k = Math.min(1, n / target)
         return (
           <div key={d} className="flex flex-col items-center gap-0.5">
-            <div className="size-3.5 rounded-[4px] bg-muted" style={n ? { background: h.color, opacity: Math.max(0.35, Math.min(1, n / target)) } : undefined} />
-            <span className="text-muted-foreground text-[9px]">{WEEKDAYS_SHORT[weekday(d)].slice(0, 1)}</span>
+            <div className="size-3.5 rounded-[4px]" style={{ background: n ? tint(h.color, 35 + 65 * k) : 'var(--fill-3)' }} />
+            <span className="text-label-3 text-[9px] leading-none">{WEEKDAYS_SHORT[weekday(d)]}</span>
           </div>
         )
       })}
@@ -108,40 +122,44 @@ function WeekDots({ h, data }: { h: Habit; data: Data }) {
   )
 }
 
+function RingButton({ h, p, onTap, size }: { h: Habit; p: ItemProps['p']; onTap: () => void; size: number }) {
+  return (
+    <button
+      onClick={(e) => {
+        e.stopPropagation()
+        onTap()
+      }}
+      className="transition-transform active:scale-90"
+      aria-label={`Відмітити «${h.name}»`}
+    >
+      <ProgressRing value={p.done / p.target} color={h.color} size={size}>
+        {p.complete ? (
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke={colorVar(h.color)} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        ) : (
+          <span className="text-caption font-semibold tabular-nums">
+            {p.done}/{p.target}
+          </span>
+        )}
+      </ProgressRing>
+    </button>
+  )
+}
+
 function HabitCard({ h, p, s, data, onTap, onEdit }: ItemProps) {
   return (
-    <div
-      onClick={onTap}
-      className="bg-card relative flex cursor-pointer flex-col gap-3 overflow-hidden rounded-xl border p-3 shadow-xs transition-transform select-none active:scale-[0.97]"
-    >
-      {/* фон-заливка прогресу */}
-      <div className="absolute inset-y-0 left-0 opacity-15 transition-all" style={{ width: `${(Math.min(p.done, p.target) / p.target) * 100}%`, background: h.color }} />
-      <div className="relative flex items-start justify-between">
-        <span className="text-3xl leading-none">{h.emoji}</span>
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            onEdit()
-          }}
-          className="text-muted-foreground -m-1 rounded-full p-1"
-          aria-label="Налаштування звички"
-        >
-          <MoreHorizontal className="size-5" />
-        </button>
+    <div onClick={onEdit} className="bg-surface flex cursor-pointer flex-col gap-3 rounded-2xl p-3.5 transition-transform select-none active:scale-[0.97]">
+      <div className="flex items-start justify-between">
+        <EmojiTile emoji={h.emoji} color={h.color} size={40} />
+        <RingButton h={h} p={p} onTap={onTap} size={44} />
       </div>
-      <div className="relative">
-        <div className="line-clamp-2 leading-tight font-semibold">{h.name}</div>
-        <div className="text-muted-foreground mt-0.5 text-xs">
-          {kindLabel(h)} · {h.duration === 1 ? '1 хв' : `${h.duration} хв`}
-        </div>
+      <div>
+        <div className="line-clamp-2 text-callout leading-tight font-semibold">{h.name}</div>
+        <div className="text-label-2 mt-0.5 text-caption">{kindLabel(h)}</div>
       </div>
-      <div className="relative flex items-center justify-between">
-        <StreakBadge s={s} active={p.complete} />
-        <span className={cn('text-sm font-semibold tabular-nums', p.complete && 'text-green-600')}>
-          {p.complete ? '✓' : `${p.done}/${p.target}`}
-        </span>
-      </div>
-      <div className="relative">
+      <div className="flex flex-col gap-2">
+        <StreakBadge s={s} />
         <WeekDots h={h} data={data} />
       </div>
     </div>
@@ -150,24 +168,16 @@ function HabitCard({ h, p, s, data, onTap, onEdit }: ItemProps) {
 
 function HabitRow({ h, p, s, data, onTap, onEdit }: ItemProps) {
   return (
-    <div className="bg-card flex items-center gap-3 rounded-xl border p-3 shadow-xs select-none">
-      <button onClick={onEdit} className="text-2xl leading-none" aria-label="Налаштування звички">
-        {h.emoji}
-      </button>
-      <div className="min-w-0 flex-1" onClick={onEdit}>
-        <div className="truncate font-semibold">{h.name}</div>
+    <Row onClick={onEdit} inset={62} className="py-2.5">
+      <EmojiTile emoji={h.emoji} color={h.color} size={34} />
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{h.name}</div>
         <div className="mt-1 flex items-center gap-3">
-          <StreakBadge s={s} active={p.complete} />
+          <StreakBadge s={s} />
           <WeekDots h={h} data={data} />
         </div>
       </div>
-      <button
-        onClick={onTap}
-        className="grid size-11 shrink-0 place-items-center rounded-full border-2 text-sm font-semibold tabular-nums transition-all active:scale-90"
-        style={{ borderColor: h.color, background: p.complete ? h.color : 'transparent', color: p.complete ? 'white' : undefined }}
-      >
-        {p.complete ? '✓' : `${p.done}/${p.target}`}
-      </button>
-    </div>
+      <RingButton h={h} p={p} onTap={onTap} size={40} />
+    </Row>
   )
 }

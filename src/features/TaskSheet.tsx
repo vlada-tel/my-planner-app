@@ -1,13 +1,12 @@
-// Шторка створення/редагування події на таймлайні
+// Шторка створення/редагування події — форма як у Календарі iOS
 import { useEffect, useState } from 'react'
-import { Trash2 } from 'lucide-react'
-import { db, COLORS, type Habit, type Task } from '@/lib/db'
+import { db, type Habit, type Task } from '@/lib/db'
 import { deleteTask } from '@/lib/logic'
 import { minToTime, timeToMin, type DateStr } from '@/lib/date'
-import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { Chips, ColorPicker, Field, WeekdayPicker } from '@/components/common'
+import { BarButton, Sheet, SheetBar, SheetBody } from '@/components/ui/sheet'
+import { BareInput } from '@/components/ui/input'
+import { FieldRow, Row, Section } from '@/components/ui/list'
+import { Chips, ColorPicker, EmojiInput, WeekdayPicker } from '@/components/common'
 
 const TASK_DURATIONS = [1, 10, 15, 20, 30, 45, 60, 90, 120]
 const fmt = (m: number) => (m < 60 ? `${m} хв` : m % 60 ? `${Math.floor(m / 60)} год ${m % 60}` : `${m / 60} год`)
@@ -16,6 +15,22 @@ export interface TaskDraft {
   task?: Task
   start?: number
   habit?: Habit
+}
+
+/** Нативний iOS-пікер часу, схований під «пігулкою» */
+function TimePill({ value, onChange }: { value: number; onChange: (m: number) => void }) {
+  return (
+    <span className="bg-fill-3 text-label relative rounded-[8px] px-2.5 py-1.5 text-body tabular-nums">
+      {minToTime(value)}
+      <input
+        type="time"
+        value={minToTime(value)}
+        onChange={(e) => e.target.value && onChange(timeToMin(e.target.value))}
+        className="absolute inset-0 opacity-0"
+        aria-label="Час"
+      />
+    </span>
+  )
 }
 
 export function TaskSheet({
@@ -31,7 +46,7 @@ export function TaskSheet({
   date: DateStr
   habits: Habit[]
 }) {
-  const [f, setF] = useState({ title: '', emoji: '📌', color: COLORS[1], start: 540, duration: 30, repeat: [] as number[], habitId: undefined as number | undefined })
+  const [f, setF] = useState({ title: '', emoji: '📌', color: 'blue', start: 540, duration: 30, repeat: [] as number[], habitId: undefined as number | undefined })
 
   useEffect(() => {
     if (!open) return
@@ -42,7 +57,7 @@ export function TaskSheet({
       setF({
         title: h?.name ?? '',
         emoji: h?.emoji ?? '📌',
-        color: h?.color ?? COLORS[1],
+        color: h?.color ?? 'blue',
         start: draft.start ?? 540,
         duration: h?.duration ?? 30,
         repeat: [],
@@ -76,70 +91,77 @@ export function TaskSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>{draft.task ? 'Редагувати' : 'Нова подія'}</SheetTitle>
-        </SheetHeader>
-        <SheetBody>
-          <div className="flex gap-2">
-            <Input className="w-14 text-center text-xl" value={f.emoji} onChange={(e) => set('emoji', e.target.value)} maxLength={4} />
-            <Input placeholder="Що робимо?" value={f.title} onChange={(e) => set('title', e.target.value)} />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Початок">
-              <Input type="time" value={minToTime(f.start)} onChange={(e) => e.target.value && set('start', timeToMin(e.target.value))} />
-            </Field>
-            <Field label="Кінець">
-              <Input value={minToTime(f.start + f.duration)} readOnly className="text-muted-foreground" />
-            </Field>
-          </div>
-          <Field label="Тривалість">
+      <SheetBar
+        left={<BarButton onClick={() => onOpenChange(false)}>Скасувати</BarButton>}
+        title={draft.task ? 'Подія' : 'Нова подія'}
+        right={
+          <BarButton strong onClick={save} disabled={!f.title.trim()}>
+            {draft.task ? 'Готово' : 'Додати'}
+          </BarButton>
+        }
+      />
+      <SheetBody>
+        <Section>
+          <Row>
+            <EmojiInput value={f.emoji} color={f.color} onChange={(v) => set('emoji', v)} />
+            <BareInput placeholder="Що робимо?" value={f.title} onChange={(e) => set('title', e.target.value)} />
+          </Row>
+        </Section>
+
+        <Section>
+          <FieldRow label="Початок">
+            <TimePill value={f.start} onChange={(m) => set('start', m)} />
+          </FieldRow>
+          <FieldRow label="Кінець">
+            <span className="tabular-nums">{minToTime(f.start + f.duration)}</span>
+          </FieldRow>
+          <Row className="flex-col items-start gap-2.5 py-3">
+            <span className="text-label-2 text-subhead">Тривалість</span>
             <Chips value={f.duration} options={TASK_DURATIONS} onChange={(v) => set('duration', v)} format={fmt} />
-          </Field>
-          {habits.length > 0 && (
-            <Field label="Зарахувати у звичку">
-              <select
-                value={f.habitId ?? ''}
-                onChange={(e) => pickHabit(e.target.value)}
-                className="border-input h-10 rounded-md border bg-transparent px-3 text-base shadow-xs"
-              >
-                <option value="">— не прив'язувати —</option>
+          </Row>
+        </Section>
+
+        {habits.length > 0 && (
+          <Section footer="Відмітка події автоматично зарахується у звичку, і навпаки">
+            <FieldRow label="Звичка">
+              <select value={f.habitId ?? ''} onChange={(e) => pickHabit(e.target.value)} className="text-label-2 max-w-48 appearance-none bg-transparent text-right outline-none">
+                <option value="">Немає</option>
                 {habits.map((h) => (
                   <option key={h.id} value={h.id}>
                     {h.emoji} {h.name}
                   </option>
                 ))}
               </select>
-            </Field>
-          )}
-          <Field label="Повторювати по днях (необов'язково)">
+              <span className="text-label-3">⌄</span>
+            </FieldRow>
+          </Section>
+        )}
+
+        <Section header="Повтор" footer="Без вибраних днів подія разова">
+          <Row className="py-3">
             <WeekdayPicker value={f.repeat} onChange={(v) => set('repeat', v)} />
-          </Field>
-          <Field label="Колір">
+          </Row>
+        </Section>
+
+        <Section header="Колір">
+          <Row className="py-4">
             <ColorPicker value={f.color} onChange={(c) => set('color', c)} />
-          </Field>
-          {draft.task && isRepeat && (
-            <div className="flex gap-2">
-              <Button variant="outline" className="flex-1" onClick={() => remove(true)}>
-                Прибрати тільки сьогодні
-              </Button>
-              <Button variant="outline" className="text-destructive flex-1" onClick={() => remove(false)}>
-                Видалити всі
-              </Button>
-            </div>
-          )}
-        </SheetBody>
-        <div className="flex gap-2">
-          {draft.task && !isRepeat && (
-            <Button variant="outline" size="lg" onClick={() => remove(false)} aria-label="Видалити">
-              <Trash2 className="text-destructive" />
-            </Button>
-          )}
-          <Button size="lg" className="flex-1" onClick={save} disabled={!f.title.trim()}>
-            Зберегти
-          </Button>
-        </div>
-      </SheetContent>
+          </Row>
+        </Section>
+
+        {draft.task && (
+          <Section>
+            {isRepeat && (
+              <Row onClick={() => remove(true)} className="text-sys-red justify-center">
+                Прибрати тільки цей день
+              </Row>
+            )}
+            <Row onClick={() => remove(false)} className="text-sys-red justify-center">
+              {isRepeat ? 'Видалити всі повтори' : 'Видалити подію'}
+            </Row>
+          </Section>
+        )}
+      </SheetBody>
     </Sheet>
   )
 }

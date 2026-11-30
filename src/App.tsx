@@ -34,21 +34,23 @@ export default function App() {
   }, [])
 
   return (
-    <div className="mx-auto flex min-h-full max-w-lg flex-col">
-      <main className="pt-safe flex-1 px-4 pb-28">
+    // vaul-drawer-wrapper — цей шар зменшується позаду відкритої шторки, як на iOS
+    <div vaul-drawer-wrapper="" className="bg-bg min-h-dvh">
+      <main className="mx-auto max-w-lg pb-28">
         {tab === 'dashboard' && <Dashboard data={data} />}
         {tab === 'day' && <Timeline data={data} />}
         {tab === 'habits' && <Habits data={data} />}
       </main>
-      <nav className="bg-background/85 pb-safe fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-lg">
-        <div className="mx-auto flex max-w-lg">
+      {/* Таббар: напівпрозорий з розмиттям, активна вкладка — акцентним кольором */}
+      <nav className="bar-blur hairline-t pb-safe fixed inset-x-0 bottom-0 z-40">
+        <div className="mx-auto flex h-[49px] max-w-lg">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={cn('flex flex-1 flex-col items-center gap-0.5 pt-2 pb-1 text-[11px] font-medium', tab === id ? 'text-foreground' : 'text-muted-foreground')}
+              className={cn('flex flex-1 flex-col items-center justify-center gap-[3px] text-[10px] font-medium', tab === id ? 'text-accent' : 'text-label-2')}
             >
-              <Icon className="size-6" strokeWidth={tab === id ? 2.4 : 1.8} />
+              <Icon className="size-[25px]" strokeWidth={tab === id ? 2.2 : 1.7} />
               {label}
             </button>
           ))}

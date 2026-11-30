@@ -1,43 +1,60 @@
-// Sheet із shadcn/ui (на базі Radix Dialog) — шторка знизу, як на iOS
+// Шторка знизу на базі vaul (саме на ньому зроблений Drawer у shadcn/ui).
+// Як на iOS: тягнеш вниз — закривається, сторінка позаду зменшується,
+// зверху панель «Скасувати — Заголовок — Готово».
 import * as React from 'react'
-import * as SheetPrimitive from '@radix-ui/react-dialog'
-import { XIcon } from 'lucide-react'
+import { Drawer } from 'vaul'
 import { cn } from '@/lib/utils'
 
-const Sheet = SheetPrimitive.Root
-const SheetTrigger = SheetPrimitive.Trigger
-const SheetClose = SheetPrimitive.Close
-
-function SheetContent({ className, children, ...props }: React.ComponentProps<typeof SheetPrimitive.Content>) {
+function Sheet({
+  open,
+  onOpenChange,
+  children,
+  className,
+}: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  children: React.ReactNode
+  className?: string
+}) {
   return (
-    <SheetPrimitive.Portal>
-      <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
-      <SheetPrimitive.Content
-        aria-describedby={undefined}
-        className={cn(
-          'bg-background fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col gap-4 rounded-t-2xl border-t p-4 pb-safe shadow-lg outline-none',
-          className,
-        )}
-        {...props}
-      >
-        <div className="bg-muted mx-auto -mt-1 h-1.5 w-10 shrink-0 rounded-full" />
-        {children}
-        <SheetPrimitive.Close className="absolute top-3 right-3 rounded-full p-1.5 opacity-70 hover:opacity-100">
-          <XIcon className="size-5" />
-          <span className="sr-only">Закрити</span>
-        </SheetPrimitive.Close>
-      </SheetPrimitive.Content>
-    </SheetPrimitive.Portal>
+    <Drawer.Root open={open} onOpenChange={onOpenChange} shouldScaleBackground repositionInputs={false}>
+      <Drawer.Portal>
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-[var(--overlay)]" />
+        <Drawer.Content
+          aria-describedby={undefined}
+          className={cn('bg-bg fixed inset-x-0 bottom-0 z-50 flex h-[94dvh] flex-col rounded-t-[12px] outline-none', className)}
+        >
+          {children}
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
   )
 }
-function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div className={cn('flex flex-col gap-1 pr-8', className)} {...props} />
-}
-function SheetTitle({ className, ...props }: React.ComponentProps<typeof SheetPrimitive.Title>) {
-  return <SheetPrimitive.Title className={cn('text-foreground text-lg font-semibold', className)} {...props} />
-}
-function SheetBody({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div className={cn('-mx-4 flex flex-col gap-4 overflow-y-auto px-4', className)} {...props} />
+
+/** Панель шторки: зліва дія (Скасувати/Назад), по центру назва, справа головна дія */
+function SheetBar({ left, title, right }: { left?: React.ReactNode; title: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <div className="relative flex h-14 shrink-0 items-center justify-between px-4">
+      <div className="bg-label-4 absolute top-1.5 left-1/2 h-[5px] w-9 -translate-x-1/2 rounded-full" />
+      <div className="z-10 min-w-16">{left}</div>
+      <Drawer.Title className="absolute inset-x-24 truncate text-center text-body font-semibold">{title}</Drawer.Title>
+      <div className="z-10 flex min-w-16 justify-end">{right}</div>
+    </div>
+  )
 }
 
-export { Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetBody }
+function SheetBody({ className, ...props }: React.ComponentProps<'div'>) {
+  return <div className={cn('pb-safe flex flex-1 flex-col gap-6 overflow-y-auto px-4 pt-2', className)} {...props} />
+}
+
+function BarButton({ strong, className, ...props }: React.ComponentProps<'button'> & { strong?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={cn('text-accent text-body active:opacity-50 disabled:opacity-30', strong && 'font-semibold', className)}
+      {...props}
+    />
+  )
+}
+
+export { Sheet, SheetBar, SheetBody, BarButton }

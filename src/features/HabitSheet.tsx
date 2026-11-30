@@ -1,16 +1,15 @@
-// Шторка створення/редагування звички
+// Шторка створення/редагування звички — форма як у Налаштуваннях iOS
 import { useEffect, useState } from 'react'
-import { Trash2 } from 'lucide-react'
-import { db, COLORS, type Habit, type HabitKind } from '@/lib/db'
+import { db, type Habit, type HabitKind } from '@/lib/db'
 import { deleteHabit } from '@/lib/logic'
 import { today } from '@/lib/date'
-import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
+import { BarButton, Sheet, SheetBar, SheetBody } from '@/components/ui/sheet'
+import { BareInput } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/tabs'
-import { Chips, ColorPicker, DURATIONS, Field, formatDurChip } from '@/components/common'
+import { Row, Section } from '@/components/ui/list'
+import { Chips, ColorPicker, DURATIONS, EmojiInput, formatDurChip } from '@/components/common'
 
-const empty = { name: '', emoji: '✨', color: COLORS[2], kind: 'daily' as HabitKind, target: 1, duration: 10 }
+const empty = { name: '', emoji: '✨', color: 'green', kind: 'daily' as HabitKind, target: 1, duration: 10 }
 
 export function HabitSheet({ open, onOpenChange, habit }: { open: boolean; onOpenChange: (o: boolean) => void; habit?: Habit }) {
   const [f, setF] = useState(empty)
@@ -36,16 +35,25 @@ export function HabitSheet({ open, onOpenChange, habit }: { open: boolean; onOpe
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>{habit ? 'Редагувати звичку' : 'Нова звичка'}</SheetTitle>
-        </SheetHeader>
-        <SheetBody>
-          <div className="flex gap-2">
-            <Input className="w-14 text-center text-xl" value={f.emoji} onChange={(e) => set('emoji', e.target.value)} maxLength={4} />
-            <Input placeholder="Назва, напр. Догляд за обличчям" value={f.name} onChange={(e) => set('name', e.target.value)} />
-          </div>
-          <Field label="Як часто">
+      <SheetBar
+        left={<BarButton onClick={() => onOpenChange(false)}>Скасувати</BarButton>}
+        title={habit ? 'Звичка' : 'Нова звичка'}
+        right={
+          <BarButton strong onClick={save} disabled={!f.name.trim()}>
+            Зберегти
+          </BarButton>
+        }
+      />
+      <SheetBody>
+        <Section>
+          <Row>
+            <EmojiInput value={f.emoji} color={f.color} onChange={(v) => set('emoji', v)} />
+            <BareInput placeholder="Назва" value={f.name} onChange={(e) => set('name', e.target.value)} />
+          </Row>
+        </Section>
+
+        <Section header="Як часто">
+          <Row className="py-3">
             <Segmented
               value={f.kind}
               onChange={(v) => set('kind', v)}
@@ -55,30 +63,35 @@ export function HabitSheet({ open, onOpenChange, habit }: { open: boolean; onOpe
                 { value: 'perWeek', label: 'N на тиждень' },
               ]}
             />
-          </Field>
+          </Row>
           {f.kind !== 'daily' && (
-            <Field label={f.kind === 'perDay' ? 'Разів на день' : 'Разів на тиждень'}>
+            <Row className="flex-col items-start gap-2.5 py-3">
+              <span className="text-label-2 text-subhead">{f.kind === 'perDay' ? 'Разів на день' : 'Разів на тиждень'}</span>
               <Chips value={f.target} options={f.kind === 'perDay' ? [2, 3, 4, 5, 6, 8] : [1, 2, 3, 4, 5, 6]} onChange={(v) => set('target', v)} />
-            </Field>
+            </Row>
           )}
-          <Field label="Скільки часу займає">
+        </Section>
+
+        <Section header="Скільки часу займає" footer="Вільні проміжки в розкладі підкажуть звички, які туди влазять">
+          <Row className="py-3">
             <Chips value={f.duration} options={DURATIONS} onChange={(v) => set('duration', v)} format={formatDurChip} />
-          </Field>
-          <Field label="Колір">
+          </Row>
+        </Section>
+
+        <Section header="Колір">
+          <Row className="py-4">
             <ColorPicker value={f.color} onChange={(c) => set('color', c)} />
-          </Field>
-        </SheetBody>
-        <div className="flex gap-2">
-          {habit && (
-            <Button variant="outline" size="lg" onClick={remove} aria-label="Видалити">
-              <Trash2 className="text-destructive" />
-            </Button>
-          )}
-          <Button size="lg" className="flex-1" onClick={save} disabled={!f.name.trim()}>
-            Зберегти
-          </Button>
-        </div>
-      </SheetContent>
+          </Row>
+        </Section>
+
+        {habit && (
+          <Section>
+            <Row onClick={remove} className="text-sys-red justify-center">
+              Видалити звичку
+            </Row>
+          </Section>
+        )}
+      </SheetBody>
     </Sheet>
   )
 }

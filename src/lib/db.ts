@@ -96,7 +96,7 @@ db.version(1).stores({
 // Просимо браузер не чистити наші дані, коли бракує місця
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => {})
 
-export const COLORS = ['#f97316', '#3b82f6', '#22c55e', '#a855f7', '#ec4899', '#eab308', '#14b8a6', '#71717a']
+export { COLOR_KEYS as COLORS } from './colors'
 
 // ---------- Експорт / імпорт (бекап у файл) ----------
 
