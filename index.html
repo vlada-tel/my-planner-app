@@ -8,6 +8,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- Колір системної смужки під світлу/темну тему телефона -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0a" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Ставимо темну тему ще до запуску React, щоб не блимало білим при відкритті -->
+    <script>
+      if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark')
+    </script>
     <meta name="apple-mobile-web-app-title" content="Планер" />
     <link rel="apple-touch-icon" href="/my-planner-app/apple-touch-icon.png" />
     <title>Мій планер</title>

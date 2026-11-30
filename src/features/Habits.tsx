@@ -54,7 +54,7 @@ export function Habits({ data }: { data: Data }) {
         {data.habits.map((h) => {
           const p = habitProgress(h, data.idx, date)
           const s = streak(h, data.idx, date)
-          const props = { h, p, s, data, onTap: () => tapHabit(h, data.idx, date), onEdit: () => openEditor(h) }
+          const props = { h, p, s, data, onTap: () => tapHabit(h, data.idx, date, data.tasks, data.doneSet), onEdit: () => openEditor(h) }
           return view === 'cards' ? <HabitCard key={h.id} {...props} /> : <HabitRow key={h.id} {...props} />
         })}
       </div>

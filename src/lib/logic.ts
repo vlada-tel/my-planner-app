@@ -132,16 +132,26 @@ export function streak(h: Habit, idx: ChecksIndex, date: DateStr): { value: numb
   return { value: n, unit: 'дн' }
 }
 
-/** Тап по звичці: якщо ще не виконана — +1, якщо виконана — скинути */
-export async function tapHabit(h: Habit, idx: ChecksIndex, date: DateStr) {
+/** Тап по звичці: якщо ще не виконана — +1, якщо виконана — скинути.
+ *  Зв'язок двобічний: якщо звичка стоїть у таймлайні цього дня,
+ *  відмітка закриває найближчу невиконану задачу з нею, а скидання — знімає ці задачі. */
+export async function tapHabit(h: Habit, idx: ChecksIndex, date: DateStr, allTasks: Task[], doneSet: Set<string>) {
+  const linked = tasksForDate(allTasks, date).filter((t) => t.habitId === h.id)
   const { complete } = habitProgress(h, idx, date)
   const todayCount = countOn(idx, h.id, date)
-  if (h.kind === 'perWeek') {
-    if (todayCount > 0) await db.checks.where({ habitId: h.id, date }).delete()
-    else await db.checks.add({ habitId: h.id, date, ts: Date.now() } as HabitCheck)
+  const shouldClear = h.kind === 'perWeek' ? todayCount > 0 : complete
+
+  if (shouldClear) {
+    await db.transaction('rw', [db.checks, db.done], async () => {
+      await db.checks.where({ habitId: h.id, date }).delete()
+      for (const t of linked) await db.done.where({ taskId: t.id, date }).delete()
+    })
     return
   }
-  if (complete) await db.checks.where({ habitId: h.id, date }).delete()
+
+  const nextTask = linked.find((t) => !doneSet.has(doneKey(t.id, date)))
+  // toggleTask сам додасть і відмітку задачі, і відмітку звички — без подвійного рахунку
+  if (nextTask) await toggleTask(nextTask, date, false)
   else await db.checks.add({ habitId: h.id, date, ts: Date.now() } as HabitCheck)
 }
 
