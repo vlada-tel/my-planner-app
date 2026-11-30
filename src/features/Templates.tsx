@@ -10,6 +10,7 @@ import { BareInput } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { FieldRow, Row, Section } from '@/components/ui/list'
 import { ColorPicker, EmojiInput, EmojiTile, EmptyState } from '@/components/common'
+import { ActionSheet } from '@/components/ui/action-sheet'
 
 type Mode = { kind: 'list' } | { kind: 'edit'; tpl?: Template } | { kind: 'apply'; tpl: Template }
 
@@ -180,6 +181,15 @@ function TemplateEditor({ tpl, habits, onBack }: { tpl?: Template; habits: Habit
   const [emoji, setEmoji] = useState(tpl?.emoji ?? '🌅')
   const [color, setColor] = useState(tpl?.color ?? 'orange')
   const [items, setItems] = useState<TemplateItem[]>(tpl?.items ?? [emptyItem()])
+  const [habitPicker, setHabitPicker] = useState(false)
+
+  /** Додати готову звичку пунктом шаблону. Порожній пункт-заглушку в кінці замінюємо */
+  const addHabit = (h: Habit) =>
+    setItems((p) => {
+      const item: TemplateItem = { title: h.name, emoji: h.emoji, duration: h.duration, breakAfter: 0, habitId: h.id }
+      const last = p[p.length - 1]
+      return last && !last.title.trim() && !last.habitId ? [...p.slice(0, -1), item] : [...p, item]
+    })
 
   const upd = (i: number, patch: Partial<TemplateItem>) => setItems((p) => p.map((it, j) => (j === i ? { ...it, ...patch } : it)))
   const move = (i: number, d: number) =>
@@ -276,9 +286,32 @@ function TemplateEditor({ tpl, habits, onBack }: { tpl?: Template; habits: Habit
           </Section>
         ))}
 
-        <Button variant="tinted" size="lg" onClick={() => setItems((p) => [...p, emptyItem()])}>
-          <Plus /> Додати пункт
-        </Button>
+        <div className="flex flex-col gap-2">
+          {habits.length > 0 && (
+            <Button variant="tinted" size="lg" onClick={() => setHabitPicker(true)}>
+              <Plus /> Додати звичку
+            </Button>
+          )}
+          <Button variant="gray" size="lg" onClick={() => setItems((p) => [...p, emptyItem()])}>
+            <Plus /> Додати свій пункт
+          </Button>
+        </div>
+
+        <ActionSheet
+          open={habitPicker}
+          onOpenChange={setHabitPicker}
+          title="Яку звичку додати в шаблон?"
+          actions={habits.map((h) => ({
+            label: (
+              <span className="flex w-full items-center gap-3 text-left">
+                <span className="text-2xl">{h.emoji}</span>
+                <span className="text-label flex-1 truncate text-body">{h.name}</span>
+                <span className="text-label-2 text-subhead">{h.duration === 1 ? '1 хв' : `${h.duration} хв`}</span>
+              </span>
+            ),
+            onSelect: () => addHabit(h),
+          }))}
+        />
 
         {tpl && (
           <Section>

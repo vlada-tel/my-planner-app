@@ -8,6 +8,7 @@ import type { Habit, Task } from '@/lib/db'
 import { deleteGroup, doneKey, habitProgress, tasksForDate, toggleTask } from '@/lib/logic'
 import { addDays, formatDuration, formatLong, minToTime, nowMin, today, weekday, weekStart, WEEKDAYS_SHORT, fromDateStr, type DateStr } from '@/lib/date'
 import { CheckCircle, EmptyState } from '@/components/common'
+import { ActionSheet } from '@/components/ui/action-sheet'
 import { TaskSheet, type TaskDraft } from './TaskSheet'
 import { TemplatesSheet } from './Templates'
 import { cn } from '@/lib/utils'
@@ -42,6 +43,9 @@ export function Timeline({ data }: { data: Data }) {
   const [sheet, setSheet] = useState(false)
   const [draft, setDraft] = useState<TaskDraft>({})
   const [tplOpen, setTplOpen] = useState(false)
+  // Час початку, з якого відкрили шаблони або меню вибору (тап по вільному проміжку)
+  const [pickStart, setPickStart] = useState<number | null>(null)
+  const [tplStart, setTplStart] = useState<number | null>(null)
 
   const dayTasks = useMemo(() => tasksForDate(data.tasks, date), [data.tasks, date])
   const blocks = useMemo(() => buildBlocks(dayTasks), [dayTasks])
@@ -62,6 +66,15 @@ export function Timeline({ data }: { data: Data }) {
     setDraft(d)
     setSheet(true)
   }
+  const openTemplates = (start: number | null) => {
+    setTplStart(start)
+    setTplOpen(true)
+  }
+  /** Тап по вільному проміжку: якщо є шаблони — спершу питаємо, що додати */
+  const addAt = (start: number) => {
+    if (data.templates.length) setPickStart(start)
+    else openTask({ start })
+  }
 
   const lastEnd = blocks.length ? Math.max(...blocks.map(blockEnd)) : null
   const nextStart = lastEnd ?? (isToday ? Math.ceil(now / 15) * 15 : 540)
@@ -80,7 +93,7 @@ export function Timeline({ data }: { data: Data }) {
               Сьогодні
             </button>
           )}
-          <NavIcon onClick={() => setTplOpen(true)} aria-label="Шаблони">
+          <NavIcon onClick={() => openTemplates(null)} aria-label="Шаблони">
             <LayoutTemplate />
           </NavIcon>
           <NavIcon onClick={() => openTask({ start: nextStart })} aria-label="Нова подія">
@@ -105,7 +118,7 @@ export function Timeline({ data }: { data: Data }) {
                   minutes={gap}
                   habits={suggest(gap)}
                   onPick={(h) => openTask({ start: prevEnd, habit: h })}
-                  onAdd={() => openTask({ start: prevEnd })}
+                  onAdd={() => addAt(prevEnd)}
                 />
               )}
               {b.groupId ? (
@@ -120,7 +133,23 @@ export function Timeline({ data }: { data: Data }) {
       </div>
 
       <TaskSheet open={sheet} onOpenChange={setSheet} draft={draft} date={date} habits={data.habits} />
-      <TemplatesSheet open={tplOpen} onOpenChange={setTplOpen} templates={data.templates} habits={data.habits} date={date} defaultStart={nextStart} />
+      <TemplatesSheet
+        open={tplOpen}
+        onOpenChange={setTplOpen}
+        templates={data.templates}
+        habits={data.habits}
+        date={date}
+        defaultStart={tplStart ?? nextStart}
+      />
+      <ActionSheet
+        open={pickStart !== null}
+        onOpenChange={(o) => !o && setPickStart(null)}
+        title={pickStart !== null ? `Додати о ${minToTime(pickStart)}` : undefined}
+        actions={[
+          { label: 'Дію', onSelect: () => openTask({ start: pickStart! }) },
+          { label: 'Шаблон', onSelect: () => openTemplates(pickStart) },
+        ]}
+      />
     </Page>
   )
 }
