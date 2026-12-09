@@ -5,14 +5,25 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'node:path'
 
+// Прев'ю гілки збирається в підпапку /my-planner-app/preview/<гілка>/.
+// Адресу передає GitHub Actions через змінну оточення BASE_PATH.
+// 📖 Змінна оточення (env) — налаштування, яке передають програмі ззовні, не змінюючи код
+const base = process.env.BASE_PATH || '/my-planner-app/'
+const isPreview = !!process.env.VITE_PREVIEW_BRANCH
+
 export default defineConfig({
-  // GitHub Pages віддає сайт з адреси /my-planner-app/, тому базовий шлях такий
-  base: '/my-planner-app/',
+  base,
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
+      // У прев'ю PWA вимкнена: воно живе тимчасово, офлайн і іконка йому не потрібні
+      disable: isPreview,
       registerType: 'autoUpdate',
+      workbox: {
+        // Головна апка не має перехоплювати сторінки прев'ю, інакше замість прев'ю відкриється вона
+        navigateFallbackDenylist: [/\/preview\//],
+      },
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
         name: 'Мій планер',

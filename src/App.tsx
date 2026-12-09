@@ -38,6 +38,12 @@ export default function App() {
   return (
     // vaul-drawer-wrapper — цей шар зменшується позаду відкритої шторки, як на iOS
     <div vaul-drawer-wrapper="" className="bg-bg min-h-dvh">
+      {import.meta.env.VITE_PREVIEW_BRANCH && (
+        // Плашка, щоб не сплутати прев'ю з робочою апкою
+        <div className="pointer-events-none fixed top-[max(env(safe-area-inset-top),4px)] left-1/2 z-50 -translate-x-1/2 rounded-full bg-[color-mix(in_srgb,var(--sys-purple)_18%,transparent)] px-2.5 py-0.5 text-caption-2 font-semibold text-[var(--sys-purple)] backdrop-blur">
+          ПРЕВ'Ю · {import.meta.env.VITE_PREVIEW_BRANCH}
+        </div>
+      )}
       <main className="mx-auto max-w-lg pb-28">
         {tab === 'dashboard' && <Dashboard data={data} />}
         {tab === 'day' && <Timeline data={data} />}

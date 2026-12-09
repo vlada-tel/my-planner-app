@@ -87,7 +87,10 @@ export interface Template {
   items: TemplateItem[]
 }
 
-export const db = new Dexie('planner') as Dexie & {
+// У прев'ю — окрема база для кожної гілки, щоб тестові зміни (особливо міграції)
+// не зачепили справжні дані: прев'ю і основна апка живуть на одному домені й інакше ділили б базу
+const PREVIEW = import.meta.env.VITE_PREVIEW_BRANCH as string | undefined
+export const db = new Dexie(PREVIEW ? `planner-preview-${PREVIEW}` : 'planner') as Dexie & {
   habits: EntityTable<Habit, 'id'>
   checks: EntityTable<HabitCheck, 'id'>
   tasks: EntityTable<Task, 'id'>
