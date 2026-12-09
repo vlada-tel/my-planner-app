@@ -139,13 +139,34 @@ export async function exportAll() {
     templates: await db.templates.toArray(),
     goals: await db.goals.toArray(),
   }
-  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
+  const name = `planner-backup-${new Date().toISOString().slice(0, 10)}.json`
+  const file = new File([JSON.stringify(data)], name, { type: 'application/json' })
+
+  // На айфоні в апці з домашнього екрана звичайне «завантаження» відкриває файл
+  // на весь екран без кнопки назад. Тому відкриваємо системне меню «Поділитися»:
+  // там є «Зберегти у Файли», iCloud, AirDrop, Telegram…
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Бекап планера' })
+      localStorage.setItem('lastBackup', String(Date.now()))
+    } catch {
+      /* закрила меню — нічого страшного */
+    }
+    return
+  }
+  const url = URL.createObjectURL(file)
   const a = document.createElement('a')
   a.href = url
-  a.download = `planner-backup-${new Date().toISOString().slice(0, 10)}.json`
+  a.download = name
   a.click()
   URL.revokeObjectURL(url)
+  localStorage.setItem('lastBackup', String(Date.now()))
+}
+
+/** Скільки днів тому був останній бекап (null — ще жодного) */
+export function daysSinceBackup(): number | null {
+  const v = Number(localStorage.getItem('lastBackup'))
+  return v ? Math.floor((Date.now() - v) / 86400000) : null
 }
 
 export async function importAll(file: File) {
