@@ -113,7 +113,7 @@ export function EmptyState({ emoji, title, text }: { emoji: string; title: strin
 /** Квадратна іконка з емодзі на кольоровому фоні, як іконки в Налаштуваннях */
 export function EmojiTile({ emoji, color, size = 30 }: { emoji: string; color: string; size?: number }) {
   return (
-    <span className="grid shrink-0 place-items-center rounded-[8px]" style={{ width: size, height: size, background: tint(color, 22), fontSize: size * 0.58 }}>
+    <span className="grid shrink-0 place-items-center rounded-[8px]" style={{ width: size, height: size, background: colorVar(color), fontSize: size * 0.58 }}>
       {emoji}
     </span>
   )
@@ -128,7 +128,7 @@ export function EmojiInput({ value, color, onChange, size = 40 }: { value: strin
       maxLength={4}
       aria-label="Емодзі"
       className="shrink-0 rounded-[10px] text-center outline-none"
-      style={{ width: size, height: size, background: tint(color, 22), fontSize: size * 0.55 }}
+      style={{ width: size, height: size, background: colorVar(color), fontSize: size * 0.55 }}
     />
   )
 }
@@ -154,7 +154,8 @@ export function ProgressRing({ value, color, size = 44, stroke = 5, children }: 
           className="transition-[stroke-dashoffset] duration-500"
         />
       </svg>
-      <span className="relative">{children}</span>
+      {/* absolute + grid: вміст рівно по центру кола, незалежно від висоти рядка */}
+      <span className="absolute inset-0 grid place-items-center leading-none">{children}</span>
     </span>
   )
 }

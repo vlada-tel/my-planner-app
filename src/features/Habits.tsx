@@ -137,11 +137,12 @@ function RingButton({ h, p, onTap, size }: { h: Habit; p: ItemProps['p']; onTap:
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke={colorVar(h.color)} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round">
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
-        ) : (
+        ) : p.target > 1 ? (
+          // дріб тільки коли треба кілька разів; для «раз на день» — порожнє кільце
           <span className="text-caption font-semibold tabular-nums">
             {p.done}/{p.target}
           </span>
-        )}
+        ) : null}
       </ProgressRing>
     </button>
   )

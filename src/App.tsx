@@ -1,6 +1,8 @@
 // Каркас апки: три таби і нижня панель навігації, як у звичайних iOS-апках
 import { useEffect, useState } from 'react'
-import { CalendarClock, Flame, LayoutDashboard } from 'lucide-react'
+// Іконки таббару — Phosphor у стилі fill: суцільні фігури, як SF Symbols у таббарах iOS.
+// Обведені (outline) іконки з напівпрозорим кольором темнішають там, де лінії перетинаються
+import { CalendarDots, ChartPieSlice, Flame } from '@phosphor-icons/react'
 import { useData } from '@/lib/useData'
 import { Dashboard } from '@/features/Dashboard'
 import { Timeline } from '@/features/Timeline'
@@ -10,8 +12,8 @@ import { cn } from '@/lib/utils'
 type Tab = 'dashboard' | 'day' | 'habits'
 
 const TABS: { id: Tab; label: string; icon: typeof Flame }[] = [
-  { id: 'dashboard', label: 'Огляд', icon: LayoutDashboard },
-  { id: 'day', label: 'День', icon: CalendarClock },
+  { id: 'dashboard', label: 'Огляд', icon: ChartPieSlice },
+  { id: 'day', label: 'День', icon: CalendarDots },
   { id: 'habits', label: 'Звички', icon: Flame },
 ]
 
@@ -43,14 +45,16 @@ export default function App() {
       </main>
       {/* Таббар: напівпрозорий з розмиттям, активна вкладка — акцентним кольором */}
       <nav className="bar-blur hairline-t pb-safe fixed inset-x-0 bottom-0 z-40">
-        <div className="mx-auto flex h-[49px] max-w-lg">
+        <div className="mx-auto flex h-[50px] max-w-lg">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={cn('flex flex-1 flex-col items-center justify-center gap-[3px] text-[10px] font-medium', tab === id ? 'text-accent' : 'text-label-2')}
+              // pt-[7px]: відступ іконки від верхнього краю таббару, як у системних апках
+              // неактивні — суцільний sys-gray, а не напівпрозорий label-2
+              className={cn('flex flex-1 flex-col items-center justify-start gap-[2px] pt-[7px] text-[10px] font-medium', tab === id ? 'text-accent' : 'text-sys-gray')}
             >
-              <Icon className="size-[25px]" strokeWidth={tab === id ? 2.2 : 1.7} />
+              <Icon size={26} weight="fill" />
               {label}
             </button>
           ))}

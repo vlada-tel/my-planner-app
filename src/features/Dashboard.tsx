@@ -34,7 +34,7 @@ export function Dashboard({ data }: { data: Data }) {
       .filter((h) => !habitProgress(h, data.idx, t).complete)
       .map((h) => {
         const p = habitProgress(h, data.idx, t)
-        return { key: `h${h.id}`, emoji: h.emoji, title: h.name, meta: `${p.done}/${p.target}${h.kind === 'perWeek' ? ' за тиждень' : ''}` }
+        return { key: `h${h.id}`, emoji: h.emoji, title: h.name, meta: p.target > 1 ? `${p.done}/${p.target}${h.kind === "perWeek" ? " за тиждень" : ""}` : "" }
       }),
   ]
 
