@@ -113,7 +113,7 @@ export function EmptyState({ emoji, title, text }: { emoji: string; title: strin
 /** Квадратна іконка з емодзі на кольоровому фоні, як іконки в Налаштуваннях */
 export function EmojiTile({ emoji, color, size = 30 }: { emoji: string; color: string; size?: number }) {
   return (
-    <span className="grid shrink-0 place-items-center rounded-[8px]" style={{ width: size, height: size, background: colorVar(color), fontSize: size * 0.58 }}>
+    <span className="grid shrink-0 place-items-center rounded-[8px]" style={{ width: size, height: size, background: tint(color, 22), fontSize: size * 0.58 }}>
       {emoji}
     </span>
   )
@@ -128,7 +128,7 @@ export function EmojiInput({ value, color, onChange, size = 40 }: { value: strin
       maxLength={4}
       aria-label="Емодзі"
       className="shrink-0 rounded-[10px] text-center outline-none"
-      style={{ width: size, height: size, background: colorVar(color), fontSize: size * 0.55 }}
+      style={{ width: size, height: size, background: tint(color, 22), fontSize: size * 0.55 }}
     />
   )
 }

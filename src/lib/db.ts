@@ -6,8 +6,19 @@ import type { DateStr } from './date'
 
 export type HabitKind = 'daily' | 'perDay' | 'perWeek'
 
+/** Ціль (мета, вектор розвитку). Кожна звичка працює хоча б на одну ціль */
+export interface Goal {
+  id: number
+  name: string
+  emoji: string
+  color: string
+  order: number
+}
+
 export interface Habit {
   id: number
+  /** на які цілі працює звичка (обов'язково хоча б одна) */
+  goalIds: number[]
   name: string
   emoji: string
   color: string
@@ -82,6 +93,7 @@ export const db = new Dexie('planner') as Dexie & {
   tasks: EntityTable<Task, 'id'>
   done: EntityTable<TaskDone, 'id'>
   templates: EntityTable<Template, 'id'>
+  goals: EntityTable<Goal, 'id'>
 }
 
 // Схема: перелічені поля — це індекси, по яких можна швидко шукати
@@ -92,6 +104,19 @@ db.version(1).stores({
   done: '++id, [taskId+date], date',
   templates: '++id',
 })
+
+// Версія 2: додали цілі. 📖 Міграція — оновлення структури бази в уже встановленій апці:
+// старим звичкам ставимо порожній список цілей, щоб дані не зламались
+db.version(2)
+  .stores({ goals: '++id, order' })
+  .upgrade((tx) =>
+    tx
+      .table('habits')
+      .toCollection()
+      .modify((h) => {
+        if (!h.goalIds) h.goalIds = []
+      }),
+  )
 
 // Просимо браузер не чистити наші дані, коли бракує місця
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => {})
@@ -109,6 +134,7 @@ export async function exportAll() {
     tasks: await db.tasks.toArray(),
     done: await db.done.toArray(),
     templates: await db.templates.toArray(),
+    goals: await db.goals.toArray(),
   }
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
@@ -121,8 +147,9 @@ export async function exportAll() {
 
 export async function importAll(file: File) {
   const data = JSON.parse(await file.text())
-  await db.transaction('rw', [db.habits, db.checks, db.tasks, db.done, db.templates], async () => {
-    await Promise.all([db.habits.clear(), db.checks.clear(), db.tasks.clear(), db.done.clear(), db.templates.clear()])
+  await db.transaction('rw', [db.habits, db.checks, db.tasks, db.done, db.templates, db.goals], async () => {
+    await Promise.all([db.habits.clear(), db.checks.clear(), db.tasks.clear(), db.done.clear(), db.templates.clear(), db.goals.clear()])
+    await db.goals.bulkAdd(data.goals ?? [])
     await db.habits.bulkAdd(data.habits ?? [])
     await db.checks.bulkAdd(data.checks ?? [])
     await db.tasks.bulkAdd(data.tasks ?? [])

@@ -210,9 +210,10 @@ function TaskRow({ task, date, data, onEdit }: { task: Task; date: DateStr; data
       <div className="text-label-2 w-11 shrink-0 pt-0.5 text-right text-caption tabular-nums">{minToTime(task.start)}</div>
       <div
         className="grid w-11 shrink-0 place-items-center rounded-full text-[22px] transition-colors"
-        style={{ height: h, background: done ? tint(task.color, 30) : colorVar(task.color) }}
+        // той самий напівпрозорий колір, що й у прев'ю (tint 22%); виконане — ще блідіше
+        style={{ height: h, background: tint(task.color, done ? 10 : 22) }}
       >
-        {task.emoji}
+        <span className={cn('transition-opacity', done && 'opacity-50')}>{task.emoji}</span>
       </div>
       <button onClick={onEdit} className="flex min-w-0 flex-1 flex-col justify-center text-left active:opacity-60">
         <span className="text-label-2 text-footnote tabular-nums">

@@ -11,11 +11,12 @@ export function useData() {
   const tasks = useLiveQuery(() => db.tasks.toArray(), [], [])
   const done = useLiveQuery(() => db.done.toArray(), [], [])
   const templates = useLiveQuery(() => db.templates.toArray(), [], [])
+  const goals = useLiveQuery(() => db.goals.orderBy('order').toArray(), [], [])
 
   const idx = useMemo(() => indexChecks(checks), [checks])
   const doneSet = useMemo(() => new Set(done.map((d) => doneKey(d.taskId, d.date))), [done])
 
-  return { habits, checks, tasks, done, templates, idx, doneSet }
+  return { habits, checks, tasks, done, templates, goals, idx, doneSet }
 }
 
 export type Data = ReturnType<typeof useData>

@@ -1,6 +1,6 @@
 // Уся «бізнес-логіка» апки: що показувати в який день, як рахувати стріки та статистику.
 // Тут нема інтерфейсу, тільки розрахунки, тому це легко перевіряти й міняти.
-import { db, type Habit, type HabitCheck, type Task, type TaskDone, type Template } from './db'
+import { db, type Goal, type Habit, type HabitCheck, type Task, type TaskDone, type Template } from './db'
 import { addDays, range, weekday, weekStart, type DateStr } from './date'
 
 // ---------- Таймлайн ----------
@@ -219,4 +219,20 @@ export function weeklyBars(data: AllData, anyDayOfWeek: DateStr) {
     tasks: data.done.filter((x) => x.date === d).length,
     habits: data.checks.filter((c) => c.date === d && !c.taskId).length,
   }))
+}
+
+// ---------- Цілі ----------
+
+/** Видалити ціль: прибираємо її зі звичок, самі звички лишаються */
+export async function deleteGoal(id: number) {
+  await db.transaction('rw', [db.goals, db.habits], async () => {
+    await db.goals.delete(id)
+    await db.habits.toCollection().modify((h) => {
+      h.goalIds = (h.goalIds ?? []).filter((g) => g !== id)
+    })
+  })
+}
+
+export async function addGoal(g: Omit<Goal, 'id' | 'order'>) {
+  return (await db.goals.add({ ...g, order: Date.now() } as Goal)) as number
 }
