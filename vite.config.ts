@@ -32,7 +32,8 @@ export default defineConfig({
         start_url: '/my-planner-app/',
         scope: '/my-planner-app/',
         display: 'standalone',
-        background_color: '#ffffff',
+        orientation: 'portrait',
+        background_color: '#f2f2f7',
         theme_color: '#ffffff',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

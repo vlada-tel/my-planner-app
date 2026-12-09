@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { Flame, Settings, TrendingDown, TrendingUp } from 'lucide-react'
 import type { Data } from '@/lib/useData'
-import { exportAll, importAll } from '@/lib/db'
+import { daysSinceBackup, exportAll, importAll } from '@/lib/db'
 import { dayScore, doneKey, habitProgress, hourlyBars, streak, tasksForDate, weekScore, weeklyBars } from '@/lib/logic'
 import { addDays, formatShort, minToTime, today, weekday, WEEKDAYS_SHORT } from '@/lib/date'
 import { Segmented } from '@/components/ui/tabs'
@@ -110,6 +110,22 @@ export function Dashboard({ data }: { data: Data }) {
           ))}
         </Section>
       )}
+
+      {/* Нагадування про бекап: дані живуть тільки в телефоні */}
+      {(() => {
+        const d = daysSinceBackup()
+        const hasData = data.habits.length + data.tasks.length > 0
+        if (!hasData || (d !== null && d < 7)) return null
+        return (
+          <Section footer="Дані живуть тільки в цьому телефоні. Бекап займає 5 секунд">
+            <Row onClick={exportAll} chevron>
+              <span className="text-xl">💾</span>
+              <span className="flex-1">{d === null ? 'Бекапу ще не було' : `Останній бекап ${d} дн. тому`}</span>
+              <span className="text-accent">Зберегти</span>
+            </Row>
+          </Section>
+        )
+      })()}
 
       <DataSheet open={settings} onOpenChange={setSettings} />
     </Page>

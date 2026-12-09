@@ -1,5 +1,5 @@
 // Таб «День» (як Structured): вертикальна стрічка, вільні проміжки з підказками, блоки-шаблони
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, LayoutTemplate, Plus, Trash2 } from 'lucide-react'
 import { colorVar, tint } from '@/lib/colors'
 import { Page, NavIcon } from '@/components/ui/page'
@@ -49,6 +49,29 @@ export function Timeline({ data }: { data: Data }) {
 
   const dayTasks = useMemo(() => tasksForDate(data.tasks, date), [data.tasks, date])
   const blocks = useMemo(() => buildBlocks(dayTasks), [dayTasks])
+  // Якщо дивилась на «сьогодні», а настала північ — перемикаємось на новий день самі
+  const t0 = today()
+  const prevToday = useRef(t0)
+  useEffect(() => {
+    if (prevToday.current !== t0) {
+      setDate((d) => (d === prevToday.current ? t0 : d))
+      prevToday.current = t0
+    }
+  }, [t0])
+
+  // Свайп вліво/вправо по стрічці — наступний/попередній день, як у Календарі
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const swipe = {
+    onTouchStart: (e: React.TouchEvent) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }),
+    onTouchEnd: (e: React.TouchEvent) => {
+      if (!touch.current) return
+      const dx = e.changedTouches[0].clientX - touch.current.x
+      const dy = e.changedTouches[0].clientY - touch.current.y
+      touch.current = null
+      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) setDate((d) => addDays(d, dx < 0 ? 1 : -1))
+    },
+  }
+
   const isToday = date === today()
   const now = nowMin()
 
@@ -106,7 +129,7 @@ export function Timeline({ data }: { data: Data }) {
 
       {!blocks.length && <EmptyState emoji="🗓️" title="День порожній" text="Додай подію або кинь сюди шаблон-блок" />}
 
-      <div className="-mt-2 flex flex-col">
+      <div className="-mt-2 flex min-h-[50dvh] flex-col" {...swipe}>
         {blocks.map((b, i) => {
           const prevEnd = i > 0 ? Math.max(...blocks.slice(0, i).map(blockEnd)) : null
           const gap = prevEnd !== null ? b.tasks[0].start - prevEnd : 0

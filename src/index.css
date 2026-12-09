@@ -185,6 +185,12 @@
     @apply bg-bg text-label text-body antialiased;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent;
+    /* як у нативних апках: довгий тап не виділяє текст і не відкриває меню «Скопіювати» */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    /* прибирає затримку й зум від подвійного тапу */
+    touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
     overscroll-behavior-y: none;
     letter-spacing: -0.01em;
@@ -193,6 +199,8 @@
   select,
   textarea {
     font-size: 17px; /* <16px змушує iOS зумити сторінку при фокусі */
+    -webkit-user-select: text;
+    user-select: text;
   }
 }
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 // Обведені (outline) іконки з напівпрозорим кольором темнішають там, де лінії перетинаються
 import { CalendarDots, ChartPieSlice, Flame } from '@phosphor-icons/react'
 import { useData } from '@/lib/useData'
+import { useNow } from '@/lib/useNow'
 import { Dashboard } from '@/features/Dashboard'
 import { Timeline } from '@/features/Timeline'
 import { Habits } from '@/features/Habits'
@@ -20,6 +21,8 @@ const TABS: { id: Tab; label: string; icon: typeof Flame }[] = [
 export default function App() {
   const [tab, setTab] = useState<Tab>(() => (sessionStorage.getItem('tab') as Tab) || 'dashboard')
   const data = useData()
+  // перемальовуємо апку, коли змінюється час (лінія «зараз», новий день)
+  useNow()
 
   useEffect(() => {
     sessionStorage.setItem('tab', tab)
