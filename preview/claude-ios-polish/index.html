@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover: апка заходить під «чубчик» айфона, а відступи ми задаємо самі -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <!-- Ці теги кажуть iOS відкривати сайт з домашнього екрана як апку, без Safari -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- Колір системної смужки під світлу/темну тему телефона -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Ставимо темну тему ще до запуску React, щоб не блимало білим при відкритті -->
+    <script>
+      if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark')
+    </script>
+    <meta name="apple-mobile-web-app-title" content="Планер" />
+    <link rel="apple-touch-icon" href="/my-planner-app/preview/claude-ios-polish/apple-touch-icon.png" />
+    <title>Мій планер</title>
+    <script type="module" crossorigin src="/my-planner-app/preview/claude-ios-polish/assets/index-AIY5robt.js"></script>
+    <link rel="stylesheet" crossorigin href="/my-planner-app/preview/claude-ios-polish/assets/index-Cx34LIve.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
