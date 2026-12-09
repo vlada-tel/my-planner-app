@@ -1,6 +1,7 @@
 // Шторка створення/редагування звички — форма як у Налаштуваннях iOS
 import { useEffect, useState } from 'react'
-import { db, type Habit, type HabitKind } from '@/lib/db'
+import { db, type Goal, type Habit, type HabitKind } from '@/lib/db'
+import { GoalPicker } from './Goals'
 import { deleteHabit } from '@/lib/logic'
 import { today } from '@/lib/date'
 import { BarButton, Sheet, SheetBar, SheetBody } from '@/components/ui/sheet'
@@ -9,18 +10,33 @@ import { Segmented } from '@/components/ui/tabs'
 import { Row, Section } from '@/components/ui/list'
 import { Chips, ColorPicker, DURATIONS, EmojiInput, formatDurChip } from '@/components/common'
 
-const empty = { name: '', emoji: '✨', color: 'green', kind: 'daily' as HabitKind, target: 1, duration: 10 }
+const empty = { name: '', emoji: '✨', color: 'green', kind: 'daily' as HabitKind, target: 1, duration: 10, goalIds: [] as number[] }
 
-export function HabitSheet({ open, onOpenChange, habit }: { open: boolean; onOpenChange: (o: boolean) => void; habit?: Habit }) {
+export function HabitSheet({
+  open,
+  onOpenChange,
+  habit,
+  goals,
+  presetGoal,
+}: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  habit?: Habit
+  goals: Goal[]
+  presetGoal?: number
+}) {
   const [f, setF] = useState(empty)
   useEffect(() => {
-    if (open) setF(habit ? { ...habit } : empty)
-  }, [open, habit])
+    if (open) setF(habit ? { ...habit, goalIds: habit.goalIds ?? [] } : { ...empty, goalIds: presetGoal ? [presetGoal] : [] })
+  }, [open, habit, presetGoal])
 
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }))
 
+  // Звичку не можна зберегти без назви і хоча б однієї цілі
+  const valid = !!f.name.trim() && f.goalIds.length > 0
+
   async function save() {
-    if (!f.name.trim()) return
+    if (!valid) return
     const data = { ...f, name: f.name.trim(), target: f.kind === 'daily' ? 1 : Math.max(1, f.target) }
     if (habit) await db.habits.update(habit.id, data)
     else await db.habits.add({ ...data, order: Date.now(), createdAt: today() } as Habit)
@@ -39,7 +55,7 @@ export function HabitSheet({ open, onOpenChange, habit }: { open: boolean; onOpe
         left={<BarButton onClick={() => onOpenChange(false)}>Скасувати</BarButton>}
         title={habit ? 'Звичка' : 'Нова звичка'}
         right={
-          <BarButton strong onClick={save} disabled={!f.name.trim()}>
+          <BarButton strong onClick={save} disabled={!valid}>
             Зберегти
           </BarButton>
         }
@@ -50,6 +66,10 @@ export function HabitSheet({ open, onOpenChange, habit }: { open: boolean; onOpe
             <EmojiInput value={f.emoji} color={f.color} onChange={(v) => set('emoji', v)} />
             <BareInput placeholder="Назва" value={f.name} onChange={(e) => set('name', e.target.value)} />
           </Row>
+        </Section>
+
+        <Section header="На які цілі працює" footer={f.goalIds.length ? undefined : 'Обери хоча б одну ціль, без цього звичку не зберегти'}>
+          <GoalPicker goals={goals} value={f.goalIds} onChange={(v) => set('goalIds', v)} />
         </Section>
 
         <Section header="Як часто">

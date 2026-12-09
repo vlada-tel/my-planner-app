@@ -1,22 +1,35 @@
-# GitHub Actions: після кожного push у main робот збирає апку і викладає її на GitHub Pages
+# Публікація на GitHub Pages через гілку gh-pages.
+#
+# 📖 Як це влаштовано:
+#   gh-pages — службова гілка, в якій лежить уже ЗІБРАНИЙ сайт (не код).
+#   GitHub Pages просто віддає файли з неї.
+#
+#   main            → корінь сайту:          vlada-tel.github.io/my-planner-app/
+#   claude/<назва>  → прев'ю в підпапці:     vlada-tel.github.io/my-planner-app/preview/claude-<назва>/
+#
+# Після видалення гілки її прев'ю прибирається автоматично.
 name: Deploy
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
+  pull_request:
+    types: [opened, reopened]
+  delete:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write        # щоб писати в гілку gh-pages
+  pull-requests: write   # щоб лишати в PR коментар з посиланням на прев'ю
 
+# Дві публікації одночасно можуть посваритися за gh-pages, тому — по черзі
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: gh-pages
+  cancel-in-progress: false
 
 jobs:
-  build:
+  build-and-publish:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,17 +38,68 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
 
-  deploy:
-    needs: build
+      # Визначаємо, куди публікувати: main — в корінь, інші гілки — в preview/<гілка>
+      - name: Куди публікуємо
+        id: target
+        run: |
+          BRANCH="${GITHUB_REF_NAME}"
+          if [ "$BRANCH" = "main" ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+            echo "base=/my-planner-app/" >> "$GITHUB_OUTPUT"
+            echo "preview=" >> "$GITHUB_OUTPUT"
+          else
+            SLUG=$(echo "$BRANCH" | tr '/' '-' | tr -cd 'a-zA-Z0-9._-')
+            echo "dir=preview/$SLUG" >> "$GITHUB_OUTPUT"
+            echo "base=/my-planner-app/preview/$SLUG/" >> "$GITHUB_OUTPUT"
+            echo "preview=$BRANCH" >> "$GITHUB_OUTPUT"
+          fi
+
+      - run: npm run build
+        env:
+          BASE_PATH: ${{ steps.target.outputs.base }}
+          VITE_PREVIEW_BRANCH: ${{ steps.target.outputs.preview }}
+
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          destination_dir: ${{ steps.target.outputs.dir }}
+          # не стирати інші прев'ю та основний сайт
+          keep_files: true
+
+  # Коментар у PR з посиланням на прев'ю
+  comment-preview-link:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const branch = context.payload.pull_request.head.ref
+            const slug = branch.replace(/\//g, '-').replace(/[^a-zA-Z0-9._-]/g, '')
+            const url = `https://vlada-tel.github.io/my-planner-app/preview/${slug}/`
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: context.payload.pull_request.number,
+              body: `👀 **Прев'ю цієї гілки:** ${url}\n\nОновлюється після кожного push у гілку (1–2 хв). Дані в прев'ю окремі від основної апки.`,
+            })
+
+  # Прибрати прев'ю, коли гілку видалили
+  cleanup-preview:
+    if: github.event_name == 'delete' && github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Видалити папку прев'ю
+        run: |
+          SLUG=$(echo "${{ github.event.ref }}" | tr '/' '-' | tr -cd 'a-zA-Z0-9._-')
+          if [ -d "preview/$SLUG" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git rm -rq "preview/$SLUG"
+            git commit -m "Прибрати прев'ю $SLUG"
+            git push
+          fi

@@ -154,7 +154,8 @@ export function ProgressRing({ value, color, size = 44, stroke = 5, children }: 
           className="transition-[stroke-dashoffset] duration-500"
         />
       </svg>
-      <span className="relative">{children}</span>
+      {/* absolute + grid: вміст рівно по центру кола, незалежно від висоти рядка */}
+      <span className="absolute inset-0 grid place-items-center leading-none">{children}</span>
     </span>
   )
 }

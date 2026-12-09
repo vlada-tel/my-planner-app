@@ -122,6 +122,7 @@
   --color-sys-orange: var(--sys-orange);
   --color-sys-green: var(--sys-green);
   --color-sys-blue: var(--sys-blue);
+  --color-sys-gray: var(--sys-gray);
 
   /* shadcn-сумісні імена */
   --color-background: var(--bg);
