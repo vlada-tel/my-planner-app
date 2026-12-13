@@ -118,8 +118,8 @@ function YearGrid({ h, data }: { h: Habit; data: Data }) {
 /** Минулі дні: список днів з відмітками, як «History» в Evoday */
 function PastDays({ h, data, onBack, backLabel }: { h: Habit; data: Data; onBack: () => void; backLabel: string }) {
   const t = today()
-  const [limit, setLimit] = useState(60)
-  const list = Array.from({ length: limit }, (_, i) => addDays(t, -i))
+  // Заповнювати можна тільки останні 2 тижні: сьогодні + 13 днів назад
+  const list = Array.from({ length: 14 }, (_, i) => addDays(t, -i))
   const multi = h.kind === 'perDay' && h.target > 1
 
   return (
@@ -134,7 +134,7 @@ function PastDays({ h, data, onBack, backLabel }: { h: Habit; data: Data; onBack
         title="Минулі дні"
       />
       <SheetBody>
-        <Section header={`${h.emoji} ${h.name}`} footer={multi ? `Ціль — ${h.target} рази на день` : 'Тапни кружечок, щоб відмітити або зняти'}>
+        <Section header={`${h.emoji} ${h.name}`} footer={`${multi ? `Ціль — ${h.target} рази на день. ` : 'Тапни кружечок, щоб відмітити або зняти. '}Заповнити можна останні 2 тижні.`}>
           {list.map((d) => {
             const { s, w } = fmtDay(d)
             const n = countOn(data.idx, h.id, d)
@@ -159,11 +159,6 @@ function PastDays({ h, data, onBack, backLabel }: { h: Habit; data: Data; onBack
             )
           })}
         </Section>
-        {addDays(t, -limit) >= addDays(h.createdAt, -60) && (
-          <Button variant="tinted" size="lg" onClick={() => setLimit((l) => l + 60)}>
-            Показати ще
-          </Button>
-        )}
       </SheetBody>
     </>
   )

@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, CircleCheck, CircleX, Flame, History, LayoutGrid, L
 import type { Data } from '@/lib/useData'
 import { db, type Habit } from '@/lib/db'
 import { clearHabitDay, countOn, dayDone, deleteHabit, habitProgress, streak, tapHabit } from '@/lib/logic'
-import { addDays, today, WEEKDAYS_SHORT, weekday } from '@/lib/date'
+import { addDays, today, WEEKDAYS_SHORT, weekStart } from '@/lib/date'
 import { colorVar, tint } from '@/lib/colors'
 import { Page, NavIcon } from '@/components/ui/page'
 import { Row, Section } from '@/components/ui/list'
@@ -216,18 +216,26 @@ function StreakBadge({ s }: { s: ItemProps['s'] }) {
 }
 
 /** Останні 7 днів квадратиками */
+/** Поточний тиждень квадратиками: завжди з понеділка по неділю.
+ *  Майбутні дні — пунктирна рамка, сьогодні — підписаний жирніше */
 function WeekDots({ h, data }: { h: Habit; data: Data }) {
   const target = h.kind === 'perDay' ? h.target : 1
+  const t = today()
+  const ws = weekStart(t)
   return (
     <div className="flex gap-[3px]">
       {Array.from({ length: 7 }, (_, i) => {
-        const d = addDays(today(), i - 6)
+        const d = addDays(ws, i)
+        const future = d > t
         const n = countOn(data.idx, h.id, d)
         const k = Math.min(1, n / target)
         return (
           <div key={d} className="flex flex-col items-center gap-0.5">
-            <div className="size-3.5 rounded-[4px]" style={{ background: n ? tint(h.color, 35 + 65 * k) : 'var(--fill-3)' }} />
-            <span className="text-label-3 text-[9px] leading-none">{WEEKDAYS_SHORT[weekday(d)]}</span>
+            <div
+              className={cn('size-3.5 rounded-[4px]', future && 'border-label-4 border border-dashed')}
+              style={{ background: future ? undefined : n ? tint(h.color, 35 + 65 * k) : 'var(--fill-3)' }}
+            />
+            <span className={cn('text-[9px] leading-none', d === t ? 'text-label font-semibold' : 'text-label-3')}>{WEEKDAYS_SHORT[i]}</span>
           </div>
         )
       })}
