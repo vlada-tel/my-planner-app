@@ -1,15 +1,20 @@
-// Таб «Звички» (як Evoday): картки або список, тап = відмітка, вогник = ударний режим
+// Таб «Звички» (як Evoday): картки або список.
+// Тап по кільцю — відмітка за сьогодні, тап по картці — детальна сторінка,
+// довге натискання — контекстне меню (вчора, минулі дні, редагування, порядок)
 import { useState } from 'react'
-import { Flame, LayoutGrid, List, Plus, Target } from 'lucide-react'
+import { ArrowDown, ArrowUp, CircleCheck, CircleX, Flame, History, LayoutGrid, List, Pencil, Plus, Target, Trash2 } from 'lucide-react'
 import type { Data } from '@/lib/useData'
-import type { Habit } from '@/lib/db'
-import { countOn, habitProgress, streak, tapHabit } from '@/lib/logic'
+import { db, type Habit } from '@/lib/db'
+import { clearHabitDay, countOn, dayDone, deleteHabit, habitProgress, streak, tapHabit } from '@/lib/logic'
 import { addDays, today, WEEKDAYS_SHORT, weekday } from '@/lib/date'
 import { colorVar, tint } from '@/lib/colors'
 import { Page, NavIcon } from '@/components/ui/page'
 import { Row, Section } from '@/components/ui/list'
 import { EmojiTile, EmptyState, ProgressRing } from '@/components/common'
 import { HabitSheet } from './HabitSheet'
+import { HabitDetail, type DetailMode } from './HabitDetail'
+import { ContextMenu, type MenuItem } from '@/components/ui/context-menu'
+import { useLongPress } from '@/lib/useLongPress'
 import { GoalChip, GoalsSheet } from './Goals'
 import type { Goal } from '@/lib/db'
 import { cn } from '@/lib/utils'
@@ -23,6 +28,8 @@ export function Habits({ data }: { data: Data }) {
   const [goalsOpen, setGoalsOpen] = useState(false)
   // фільтр по цілі: 'all' — усі, 'none' — звички без цілі, число — id цілі
   const [filter, setFilter] = useState<'all' | 'none' | number>('all')
+  const [detail, setDetail] = useState<{ h: Habit; mode: DetailMode } | null>(null)
+  const [menu, setMenu] = useState<{ h: Habit; rect: DOMRect } | null>(null)
   const date = today()
   const goalById = new Map(data.goals.map((g) => [g.id, g]))
   const noGoal = data.habits.filter((h) => !h.goalIds?.length)
@@ -46,8 +53,44 @@ export function Habits({ data }: { data: Data }) {
     p: habitProgress(h, data.idx, date),
     s: streak(h, data.idx, date),
     onTap: () => tapHabit(h, data.idx, date, data.tasks, data.doneSet),
-    onEdit: () => openEditor(h),
+    onOpen: () => setDetail({ h, mode: 'overview' }),
+    onMenu: (el: HTMLElement) => setMenu({ h, rect: el.getBoundingClientRect() }),
   }))
+
+  /** Поміняти місцями з сусідом у списку (порядок зберігається в полі order) */
+  async function move(h: Habit, dir: -1 | 1) {
+    const i = visible.findIndex((x) => x.id === h.id)
+    const other = visible[i + dir]
+    if (!other) return
+    await db.transaction('rw', db.habits, async () => {
+      await db.habits.update(h.id, { order: other.order })
+      await db.habits.update(other.id, { order: h.order })
+    })
+  }
+
+  function menuItems(h: Habit): MenuItem[] {
+    const y = addDays(date, -1)
+    const yDone = dayDone(h, data.idx, y)
+    const i = visible.findIndex((x) => x.id === h.id)
+    const items: MenuItem[] = [
+      yDone
+        ? { label: 'Зняти відмітку за вчора', icon: <CircleX />, onSelect: () => clearHabitDay(h, y) }
+        : { label: 'Відмітити вчора', icon: <CircleCheck />, onSelect: () => tapHabit(h, data.idx, y, data.tasks, data.doneSet) },
+      { label: 'Минулі дні', icon: <History />, onSelect: () => setDetail({ h, mode: 'past' }) },
+      { label: 'Редагувати', icon: <Pencil />, onSelect: () => openEditor(h), gapBefore: true },
+    ]
+    if (i > 0) items.push({ label: 'Перемістити вище', icon: <ArrowUp />, onSelect: () => move(h, -1) })
+    if (i < visible.length - 1) items.push({ label: 'Перемістити нижче', icon: <ArrowDown />, onSelect: () => move(h, 1) })
+    items.push({
+      label: 'Видалити',
+      icon: <Trash2 />,
+      destructive: true,
+      gapBefore: true,
+      onSelect: () => confirm(`Видалити «${h.name}» разом з усією історією?`) && deleteHabit(h.id),
+    })
+    return items
+  }
+  const menuItem = menu && items.find((x) => x.h.id === menu.h.id)
   const doneCount = items.filter((i) => i.p.complete).length
 
   return (
@@ -111,6 +154,22 @@ export function Habits({ data }: { data: Data }) {
         )
       )}
 
+      <HabitDetail
+        habit={detail?.h}
+        mode={detail?.mode ?? 'overview'}
+        data={data}
+        onClose={() => setDetail(null)}
+        onEdit={(h) => {
+          setDetail(null)
+          setTimeout(() => openEditor(h), 350) // даємо шторці закритись, потім відкриваємо редактор
+        }}
+      />
+      <ContextMenu
+        anchor={menu?.rect ?? null}
+        onClose={() => setMenu(null)}
+        items={menu ? menuItems(menu.h) : []}
+        preview={menuItem && (view === 'cards' ? <HabitCard {...menuItem} data={data} /> : <div className="bg-surface overflow-hidden rounded-[10px]"><HabitRow {...menuItem} data={data} /></div>)}
+      />
       <HabitSheet open={open} onOpenChange={setOpen} habit={editing} goals={data.goals} presetGoal={typeof filter === 'number' ? filter : undefined} />
       <GoalsSheet open={goalsOpen} onOpenChange={setGoalsOpen} goals={data.goals} habits={data.habits} />
     </Page>
@@ -136,7 +195,8 @@ interface ItemProps {
   s: ReturnType<typeof streak>
   data: Data
   onTap: () => void
-  onEdit: () => void
+  onOpen: () => void
+  onMenu: (el: HTMLElement) => void
 }
 
 function kindLabel(h: Habit) {
@@ -182,6 +242,8 @@ function RingButton({ h, p, onTap, size }: { h: Habit; p: ItemProps['p']; onTap:
         e.stopPropagation()
         onTap()
       }}
+      // кільце — окрема кнопка: довге натискання на ньому не відкриває меню картки
+      onPointerDown={(e) => e.stopPropagation()}
       className="transition-transform active:scale-90"
       aria-label={`Відмітити «${h.name}»`}
     >
@@ -206,9 +268,10 @@ function GoalLine({ goals }: { goals: Goal[] }) {
   return <span className="text-label-2 truncate text-caption">{goals.map((g) => `${g.emoji} ${g.name}`).join(' · ')}</span>
 }
 
-function HabitCard({ h, p, s, data, goals, onTap, onEdit }: ItemProps) {
+function HabitCard({ h, p, s, data, goals, onTap, onOpen, onMenu }: ItemProps) {
+  const press = useLongPress(onMenu, onOpen)
   return (
-    <div onClick={onEdit} className="bg-surface flex cursor-pointer flex-col gap-3 rounded-2xl p-3.5 transition-transform select-none active:scale-[0.97]">
+    <div {...press} className="bg-surface flex cursor-pointer flex-col gap-3 rounded-2xl p-3.5 transition-transform select-none active:scale-[0.97]">
       <div className="flex items-start justify-between">
         <EmojiTile emoji={h.emoji} color={h.color} size={40} />
         <RingButton h={h} p={p} onTap={onTap} size={44} />
@@ -228,9 +291,10 @@ function HabitCard({ h, p, s, data, goals, onTap, onEdit }: ItemProps) {
   )
 }
 
-function HabitRow({ h, p, s, data, goals, onTap, onEdit }: ItemProps) {
+function HabitRow({ h, p, s, data, goals, onTap, onOpen, onMenu }: ItemProps) {
+  const press = useLongPress(onMenu, onOpen)
   return (
-    <Row onClick={onEdit} inset={62} className="py-2.5">
+    <Row {...press} inset={62} className="cursor-pointer py-2.5 active:bg-fill-4">
       <EmojiTile emoji={h.emoji} color={h.color} size={34} />
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{h.name}</div>

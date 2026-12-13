@@ -21,16 +21,16 @@ function Row({
   onClick,
   chevron,
   inset = 16,
-}: {
-  children: React.ReactNode
-  className?: string
-  onClick?: () => void
+  ...rest
+}: Omit<React.ComponentProps<'div'>, 'onClick'> & {
+  onClick?: (e: React.MouseEvent) => void
   chevron?: boolean
   inset?: number
 }) {
   return (
     <div
-      role={onClick ? 'button' : undefined}
+      {...rest}
+      role={onClick ? 'button' : rest.role}
       onClick={onClick}
       className={cn(
         'relative flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left',
