@@ -1,14 +1,13 @@
-// Шторка створення/редагування звички — форма як у Налаштуваннях iOS
+// Шторка створення/редагування звички — форма як «Нова подія» в макеті F
 import { useEffect, useState } from 'react'
 import { db, type Goal, type Habit, type HabitKind } from '@/lib/db'
 import { GoalPicker } from './Goals'
 import { deleteHabit } from '@/lib/logic'
 import { today } from '@/lib/date'
-import { BarButton, Sheet, SheetBar, SheetBody } from '@/components/ui/sheet'
-import { BareInput } from '@/components/ui/input'
+import { CloseButton, Sheet, SheetBar, SheetBody, SheetFooter } from '@/components/ui/sheet'
+import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/tabs'
-import { Row, Section } from '@/components/ui/list'
-import { Chips, ColorPicker, DURATIONS, EmojiInput, formatDurChip } from '@/components/common'
+import { Chips, ColorPicker, DurationStepper, EmojiInput, Field } from '@/components/common'
 
 const empty = { name: '', emoji: '✨', color: 'green', kind: 'daily' as HabitKind, target: 1, duration: 10, goalIds: [] as number[] }
 
@@ -51,67 +50,49 @@ export function HabitSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetBar
-        left={<BarButton onClick={() => onOpenChange(false)}>Скасувати</BarButton>}
-        title={habit ? 'Звичка' : 'Нова звичка'}
-        right={
-          <BarButton strong onClick={save} disabled={!valid}>
-            Зберегти
-          </BarButton>
-        }
-      />
+      <SheetBar title={habit ? 'Звичка' : 'Нова звичка'} right={<CloseButton onClick={() => onOpenChange(false)} />} />
       <SheetBody>
-        <Section>
-          <Row>
+        <Field label="Назва">
+          <div className="flex gap-2">
             <EmojiInput value={f.emoji} color={f.color} onChange={(v) => set('emoji', v)} />
-            <BareInput placeholder="Назва" value={f.name} onChange={(e) => set('name', e.target.value)} />
-          </Row>
-        </Section>
+            <Input placeholder="Напр. Вправи для стоп" value={f.name} onChange={(e) => set('name', e.target.value)} />
+          </div>
+        </Field>
 
-        <Section header="На які цілі працює" footer={f.goalIds.length ? undefined : 'Обери хоча б одну ціль, без цього звичку не зберегти'}>
+        <Field label="На які цілі працює" hint={f.goalIds.length ? undefined : 'Обери хоча б одну ціль, без цього звичку не зберегти'}>
           <GoalPicker goals={goals} value={f.goalIds} onChange={(v) => set('goalIds', v)} />
-        </Section>
+        </Field>
 
-        <Section header="Як часто">
-          <Row className="py-3">
-            <Segmented
-              value={f.kind}
-              onChange={(v) => set('kind', v)}
-              options={[
-                { value: 'daily', label: 'Щодня' },
-                { value: 'perDay', label: 'N на день' },
-                { value: 'perWeek', label: 'N на тиждень' },
-              ]}
-            />
-          </Row>
+        <Field label="Як часто">
+          <Segmented
+            value={f.kind}
+            onChange={(v) => set('kind', v)}
+            options={[
+              { value: 'daily', label: 'Щодня' },
+              { value: 'perDay', label: 'N на день' },
+              { value: 'perWeek', label: 'N на тиждень' },
+            ]}
+          />
           {f.kind !== 'daily' && (
-            <Row className="flex-col items-start gap-2.5 py-3">
-              <span className="text-label-2 text-subhead">{f.kind === 'perDay' ? 'Разів на день' : 'Разів на тиждень'}</span>
-              <Chips value={f.target} options={f.kind === 'perDay' ? [2, 3, 4, 5, 6, 8] : [1, 2, 3, 4, 5, 6]} onChange={(v) => set('target', v)} />
-            </Row>
+            <Chips value={f.target} options={f.kind === 'perDay' ? [2, 3, 4, 5, 6, 8] : [1, 2, 3, 4, 5, 6]} onChange={(v) => set('target', v)} format={(v) => `${v}×`} />
           )}
-        </Section>
+        </Field>
 
-        <Section header="Скільки часу займає" footer="Вільні проміжки в розкладі підкажуть звички, які туди влазять">
-          <Row className="py-3">
-            <Chips value={f.duration} options={DURATIONS} onChange={(v) => set('duration', v)} format={formatDurChip} />
-          </Row>
-        </Section>
+        <Field label="Скільки часу займає" hint="Вільні проміжки в розкладі підкажуть звички, які туди влазять">
+          <DurationStepper value={f.duration} onChange={(v) => set('duration', v)} quick={[1, 5, 10, 15, 30]} />
+        </Field>
 
-        <Section header="Колір">
-          <Row className="py-4">
-            <ColorPicker value={f.color} onChange={(c) => set('color', c)} />
-          </Row>
-        </Section>
+        <Field label="Колір">
+          <ColorPicker value={f.color} onChange={(c) => set('color', c)} />
+        </Field>
 
         {habit && (
-          <Section>
-            <Row onClick={remove} className="text-sys-red justify-center">
-              Видалити звичку
-            </Row>
-          </Section>
+          <button type="button" onClick={remove} className="text-sys-red border-line h-10 rounded-[8px] border text-[14px] font-semibold active:opacity-60">
+            Видалити звичку
+          </button>
         )}
       </SheetBody>
+      <SheetFooter onCancel={() => onOpenChange(false)} onSubmit={save} disabled={!valid} submitLabel={habit ? 'Зберегти' : 'Додати звичку'} />
     </Sheet>
   )
 }

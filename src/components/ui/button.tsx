@@ -10,17 +10,17 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        filled: 'bg-accent text-white',
+        filled: 'bg-prim text-white border border-[rgb(var(--ink)/0.12)]',
         tinted: 'bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] text-accent',
-        gray: 'bg-fill-3 text-label',
+        gray: 'bg-btn text-label border border-line',
         plain: 'text-accent',
         destructive: 'bg-[color-mix(in_srgb,var(--sys-red)_15%,transparent)] text-sys-red',
       },
       size: {
-        sm: 'h-8 rounded-full px-3.5 text-subhead',
-        md: 'h-11 rounded-xl px-4 text-body',
-        lg: 'h-[50px] rounded-xl px-5 text-body',
-        icon: 'size-9 rounded-full',
+        sm: 'h-8 rounded-[6px] px-3 text-[13px]',
+        md: 'h-10 rounded-[8px] px-4 text-[14px]',
+        lg: 'h-12 rounded-[12px] px-5 text-[16px]',
+        icon: 'size-8 rounded-[8px]',
         bar: 'h-11 px-0 text-body font-normal', // текстові кнопки в навбарі
       },
     },

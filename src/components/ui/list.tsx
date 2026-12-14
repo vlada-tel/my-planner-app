@@ -1,47 +1,65 @@
-// Списки «inset grouped», як у Налаштуваннях iOS: секція з заголовком,
-// білі заокруглені групи рядків і тонкі роздільники з відступом зліва
+// Картка-список у стилі Primer: рамка 1px, заокруглення 8px,
+// заголовок картки — рядок на сірішому фоні, роздільники на всю ширину
 import * as React from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-function Section({ header, footer, children, className }: { header?: React.ReactNode; footer?: React.ReactNode; children: React.ReactNode; className?: string }) {
+function Section({
+  header,
+  headerRight,
+  footer,
+  children,
+  className,
+}: {
+  header?: React.ReactNode
+  headerRight?: React.ReactNode
+  footer?: React.ReactNode
+  children: React.ReactNode
+  className?: string
+}) {
   return (
     <section className={cn('flex flex-col gap-1.5', className)}>
-      {header && <h2 className="text-label-2 px-4 text-footnote uppercase">{header}</h2>}
-      <div className="bg-surface overflow-hidden rounded-[10px]">{children}</div>
-      {footer && <p className="text-label-2 px-4 text-footnote">{footer}</p>}
+      <div className="bg-surface border-line overflow-hidden rounded-[8px] border">
+        {header && (
+          <div className="bg-subtle border-line flex items-baseline justify-between gap-2 border-b px-3 py-2.5">
+            <h2 className="text-[14px] font-semibold">{header}</h2>
+            {headerRight && <span className="text-label-2 text-[12px]">{headerRight}</span>}
+          </div>
+        )}
+        {children}
+      </div>
+      {footer && <p className="text-label-2 px-1 text-[12px]">{footer}</p>}
     </section>
   )
 }
 
-/** Рядок списку. Роздільник малюється над кожним рядком, крім першого */
+/** Рядок списку. Роздільник малюється над кожним рядком, крім першого.
+ *  inset лишився для сумісності, але в Primer лінії йдуть на всю ширину */
 function Row({
   children,
   className,
   onClick,
   chevron,
-  inset = 16,
-}: {
-  children: React.ReactNode
-  className?: string
-  onClick?: () => void
+  inset: _inset,
+  ...rest
+}: Omit<React.ComponentProps<'div'>, 'onClick'> & {
+  onClick?: (e: React.MouseEvent) => void
   chevron?: boolean
   inset?: number
 }) {
   return (
     <div
-      role={onClick ? 'button' : undefined}
+      {...rest}
+      role={onClick ? 'button' : rest.role}
       onClick={onClick}
       className={cn(
-        'relative flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left',
-        'before:bg-separator before:absolute before:top-0 before:right-0 before:left-[var(--inset)] before:h-px before:origin-top before:scale-y-50 first:before:hidden',
+        'border-muted-fill relative flex min-h-11 w-full items-center gap-2.5 border-t px-3 py-2 text-left text-[14px] first:border-t-0',
         onClick && 'cursor-pointer active:bg-fill-4',
         className,
       )}
-      style={{ ['--inset' as string]: `${inset}px` }}
     >
       {children}
-      {chevron && <ChevronRight className="text-label-3 -mr-1 size-5 shrink-0" />}
+      {chevron && <ChevronRight className="text-label-3 -mr-1 size-4 shrink-0" />}
     </div>
   )
 }
@@ -50,8 +68,8 @@ function Row({
 function FieldRow({ label, children, className }: { label: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <Row className={className}>
-      <span className="shrink-0">{label}</span>
-      <div className="text-label-2 flex min-w-0 flex-1 items-center justify-end gap-2 text-right">{children}</div>
+      <span className="text-label-2 shrink-0">{label}</span>
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right font-semibold">{children}</div>
     </Row>
   )
 }

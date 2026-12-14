@@ -112,24 +112,24 @@ export function Timeline({ data }: { data: Data }) {
       actions={
         <>
           {!isToday && (
-            <button className="text-body active:opacity-50" onClick={() => setDate(today())}>
+            <button className="bg-btn border-line h-8 rounded-[8px] border px-2.5 text-[13px] font-medium active:opacity-60" onClick={() => setDate(today())}>
               Сьогодні
             </button>
           )}
           <NavIcon onClick={() => openTemplates(null)} aria-label="Шаблони">
             <LayoutTemplate />
           </NavIcon>
-          <NavIcon onClick={() => openTask({ start: nextStart })} aria-label="Нова подія">
+          <NavIcon primary onClick={() => openTask({ start: nextStart })} aria-label="Нова подія">
             <Plus />
           </NavIcon>
         </>
       }
+      below={<WeekStrip date={date} onPick={setDate} />}
     >
-      <WeekStrip date={date} onPick={setDate} />
 
       {!blocks.length && <EmptyState emoji="🗓️" title="День порожній" text="Додай подію або кинь сюди шаблон-блок" />}
 
-      <div className="-mt-2 flex min-h-[50dvh] flex-col" {...swipe}>
+      <div className="flex min-h-[50dvh] flex-col" {...swipe}>
         {blocks.map((b, i) => {
           const prevEnd = i > 0 ? Math.max(...blocks.slice(0, i).map(blockEnd)) : null
           const gap = prevEnd !== null ? b.tasks[0].start - prevEnd : 0
@@ -155,7 +155,7 @@ export function Timeline({ data }: { data: Data }) {
         {isToday && blocks.length > 0 && nowIndex === -1 && <NowLine />}
       </div>
 
-      <TaskSheet open={sheet} onOpenChange={setSheet} draft={draft} date={date} habits={data.habits} />
+      <TaskSheet open={sheet} onOpenChange={setSheet} draft={draft} date={date} habits={data.habits} goals={data.goals} />
       <TemplatesSheet
         open={tplOpen}
         onOpenChange={setTplOpen}
@@ -177,38 +177,39 @@ export function Timeline({ data }: { data: Data }) {
   )
 }
 
+/** Перемикач днів тижня в шапці: рамка навколо, вибраний день — підсвічений акцентом.
+ *  Свайп по стрічці подій гортає дні, а кнопки ‹ › — тижні */
 function WeekStrip({ date, onPick }: { date: DateStr; onPick: (d: DateStr) => void }) {
   const ws = weekStart(date)
   const t = today()
+  const arrow = 'text-label-2 grid w-6 shrink-0 place-items-center active:opacity-50'
   return (
-    <div className="-mx-2 flex items-center">
-      <button className="text-accent grid size-8 shrink-0 place-items-center active:opacity-50" onClick={() => onPick(addDays(date, -7))} aria-label="Попередній тиждень">
-        <ChevronLeft className="size-5" strokeWidth={2.4} />
+    <div className="bg-surface border-line flex items-stretch rounded-[8px] border p-[3px]">
+      <button className={arrow} onClick={() => onPick(addDays(date, -7))} aria-label="Попередній тиждень">
+        <ChevronLeft className="size-4" strokeWidth={2.4} />
       </button>
-      <div className="grid flex-1 grid-cols-7">
+      <div className="grid flex-1 grid-cols-7 gap-1">
         {Array.from({ length: 7 }, (_, i) => {
           const d = addDays(ws, i)
           const sel = d === date
           const isT = d === t
           return (
-            <button key={d} onClick={() => onPick(d)} className="flex flex-col items-center gap-1 py-1">
-              <span className="text-label-2 text-caption-2 font-semibold uppercase">{WEEKDAYS_SHORT[weekday(d)]}</span>
-              <span
-                className={cn(
-                  'grid size-9 place-items-center rounded-full text-title-3 tabular-nums transition-colors',
-                  sel && isT && 'bg-sys-red font-semibold text-white',
-                  sel && !isT && 'bg-label text-bg font-semibold',
-                  !sel && isT && 'text-sys-red font-semibold',
-                )}
-              >
-                {fromDateStr(d).getDate()}
-              </span>
+            <button
+              key={d}
+              onClick={() => onPick(d)}
+              className={cn(
+                'flex flex-col items-center rounded-[6px] border py-1 leading-tight transition-colors',
+                sel ? 'text-accent border-[color-mix(in_srgb,var(--accent)_55%,transparent)] bg-[color-mix(in_srgb,var(--accent)_15%,transparent)]' : 'border-transparent',
+              )}
+            >
+              <span className={cn('text-[11px]', sel || isT ? 'text-accent font-semibold' : 'text-label-2')}>{WEEKDAYS_SHORT[weekday(d)]}</span>
+              <span className={cn('text-[16px] tabular-nums', sel || isT ? 'font-semibold' : '', isT && !sel && 'text-accent')}>{fromDateStr(d).getDate()}</span>
             </button>
           )
         })}
       </div>
-      <button className="text-accent grid size-8 shrink-0 place-items-center active:opacity-50" onClick={() => onPick(addDays(date, 7))} aria-label="Наступний тиждень">
-        <ChevronRight className="size-5" strokeWidth={2.4} />
+      <button className={arrow} onClick={() => onPick(addDays(date, 7))} aria-label="Наступний тиждень">
+        <ChevronRight className="size-4" strokeWidth={2.4} />
       </button>
     </div>
   )
@@ -216,10 +217,10 @@ function WeekStrip({ date, onPick }: { date: DateStr; onPick: (d: DateStr) => vo
 
 function NowLine() {
   return (
-    <div className="flex items-center gap-2 py-1">
-      <span className="text-sys-red w-11 text-right text-caption font-semibold tabular-nums">{minToTime(nowMin())}</span>
-      <div className="bg-sys-red size-2 rounded-full" />
+    <div className="flex items-center gap-2 py-1.5">
+      <div className="bg-sys-red ml-[60px] size-2 shrink-0 rounded-full" />
       <div className="bg-sys-red h-px flex-1" />
+      <span className="text-sys-red text-[12px] font-semibold tabular-nums">{minToTime(nowMin())}</span>
     </div>
   )
 }
@@ -227,24 +228,24 @@ function NowLine() {
 function TaskRow({ task, date, data, onEdit }: { task: Task; date: DateStr; data: Data; onEdit: () => void }) {
   const done = data.doneSet.has(doneKey(task.id, date))
   // Висота «капсули» залежить від тривалості, як у Structured
-  const h = Math.min(140, Math.max(46, task.duration * 1.1))
+  const h = Math.min(140, Math.max(40, task.duration * 1.1))
   return (
     <div className="flex items-stretch gap-3 py-1">
-      <div className="text-label-2 w-11 shrink-0 pt-0.5 text-right text-caption tabular-nums">{minToTime(task.start)}</div>
+      <div className="text-label-2 w-11 shrink-0 pt-0.5 text-right text-[12px] tabular-nums">{minToTime(task.start)}</div>
       <div
-        className="grid w-11 shrink-0 place-items-center rounded-full text-[22px] transition-colors"
-        // той самий напівпрозорий колір, що й у прев'ю (tint 22%); виконане — ще блідіше
-        style={{ height: h, background: tint(task.color, done ? 10 : 22) }}
+        className="grid w-9 shrink-0 place-items-center rounded-[8px] border text-[18px] transition-colors"
+        // напівпрозорий колір події з тонкою рамкою того ж кольору; виконане — блідіше
+        style={{ height: h, background: tint(task.color, done ? 8 : 18), borderColor: tint(task.color, done ? 20 : 40) }}
       >
         <span className={cn('transition-opacity', done && 'opacity-50')}>{task.emoji}</span>
       </div>
       <button onClick={onEdit} className="flex min-w-0 flex-1 flex-col justify-center text-left active:opacity-60">
-        <span className="text-label-2 text-footnote tabular-nums">
+        <span className={cn('truncate text-[15px] font-semibold', done && 'text-label-3 line-through')}>{task.title}</span>
+        <span className="text-label-2 text-[12px] tabular-nums">
           {minToTime(task.start)}–{minToTime(task.start + task.duration)} · {formatDuration(task.duration)}
           {task.repeat.length > 0 && ' · 🔁'}
-          {task.habitId && ' · 🔥'}
+          {task.habitId && ' · звичка'}
         </span>
-        <span className={cn('truncate text-body font-semibold', done && 'text-label-3 line-through')}>{task.title}</span>
       </button>
       <div className="flex items-center">
         <CheckCircle checked={done} color={task.color} onClick={() => toggleTask(task, date, done)} />
@@ -257,13 +258,13 @@ function GroupBlock({ block, date, data, onEdit }: { block: Block; date: DateStr
   const color = block.tasks[0].color
   const doneCount = block.tasks.filter((t) => data.doneSet.has(doneKey(t.id, date))).length
   return (
-    <div className="my-1.5 -mr-1 rounded-2xl py-2 pr-3" style={{ background: tint(color, 10) }}>
+    <div className="my-1.5 rounded-[8px] border py-2 pr-3" style={{ background: tint(color, 8), borderColor: tint(color, 45) }}>
       <div className="flex items-center justify-between pb-1 pl-3">
-        <span className="text-subhead font-semibold" style={{ color: colorVar(color) }}>
+        <span className="text-[14px] font-semibold" style={{ color: colorVar(color) }}>
           {block.groupName}
         </span>
         <div className="flex items-center gap-2">
-          <span className="text-label-2 text-footnote tabular-nums">
+          <span className="text-label-2 text-[12px] tabular-nums">
             {doneCount}/{block.tasks.length}
           </span>
           <button
@@ -280,7 +281,7 @@ function GroupBlock({ block, date, data, onEdit }: { block: Block; date: DateStr
         const pause = prev ? t.start - (prev.start + prev.duration) : 0
         return (
           <Fragment key={t.id}>
-            {pause > 0 && <div className="text-label-2 py-0.5 pl-[7.25rem] text-footnote">☕️ перерва {pause} хв</div>}
+            {pause > 0 && <div className="text-label-2 py-0.5 pl-[6.5rem] text-[12px]">☕️ перерва {pause} хв</div>}
             <TaskRow task={t} date={date} data={data} onEdit={() => onEdit(t)} />
           </Fragment>
         )
@@ -293,11 +294,9 @@ function Gap({ minutes, habits, onPick, onAdd }: { minutes: number; habits: Habi
   return (
     <div className="flex gap-3 py-2">
       <div className="w-11 shrink-0" />
-      <div className="flex w-11 shrink-0 justify-center">
-        <div className="border-label-4 h-full border-l-2 border-dashed" />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <button onClick={onAdd} className="text-label-2 text-left text-subhead active:opacity-50">
+      {/* вільний проміжок — пунктирна рамка, як у макеті */}
+      <div className="border-line flex min-w-0 flex-1 flex-col gap-2 rounded-[8px] border border-dashed p-3">
+        <button onClick={onAdd} className="text-label-2 text-left text-[13px] active:opacity-50">
           {gapText(minutes)}
         </button>
         {habits.length > 0 && (
@@ -306,10 +305,10 @@ function Gap({ minutes, habits, onPick, onAdd }: { minutes: number; habits: Habi
               <button
                 key={h.id}
                 onClick={() => onPick(h)}
-                className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-footnote font-medium active:opacity-60"
-                style={{ background: tint(h.color, 15), color: colorVar(h.color) }}
+                className="inline-flex h-7 items-center gap-1 rounded-[6px] border px-2 text-[12px] font-medium active:opacity-60"
+                style={{ background: tint(h.color, 12), borderColor: tint(h.color, 50), color: colorVar(h.color) }}
               >
-                <Plus className="size-3.5" strokeWidth={2.6} /> {h.emoji} {h.name} · {h.duration} хв
+                <Plus className="size-3" strokeWidth={2.6} /> {h.emoji} {h.name} · {h.duration} хв
               </button>
             ))}
           </div>

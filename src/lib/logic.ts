@@ -236,3 +236,70 @@ export async function deleteGoal(id: number) {
 export async function addGoal(g: Omit<Goal, 'id' | 'order'>) {
   return (await db.goals.add({ ...g, order: Date.now() } as Goal)) as number
 }
+
+// ---------- Історія звички (минулі дні, статистика) ----------
+
+/** Прибрати одну відмітку за день (для «−» у звичках на кілька разів).
+ *  Спершу знімаємо ручну відмітку; якщо лишились тільки з таймлайну — знімаємо задачу теж */
+export async function removeOneCheck(h: Habit, date: DateStr) {
+  const list = await db.checks.where({ habitId: h.id, date }).toArray()
+  if (!list.length) return
+  const manual = list.filter((c) => !c.taskId).sort((a, b) => b.ts - a.ts)[0]
+  if (manual) return db.checks.delete(manual.id)
+  const fromTask = list.sort((a, b) => b.ts - a.ts)[0]
+  await db.transaction('rw', [db.checks, db.done], async () => {
+    await db.checks.delete(fromTask.id)
+    await db.done.where({ taskId: fromTask.taskId!, date }).delete()
+  })
+}
+
+/** Чи виконана звичка в конкретний день (для тижневих — чи була відмітка того дня) */
+export function dayDone(h: Habit, idx: ChecksIndex, date: DateStr) {
+  const n = countOn(idx, h.id, date)
+  return h.kind === 'perDay' ? n >= h.target : n > 0
+}
+
+/** Статистика за весь час: поточний і найдовший стрік, % виконання, старт */
+export function habitStats(h: Habit, idx: ChecksIndex, date: DateStr) {
+  const start = h.createdAt
+  const current = streak(h, idx, date)
+  let longest = 0
+  let run = 0
+  let doneUnits = 0
+  let totalUnits = 0
+
+  if (h.kind === 'perWeek') {
+    for (let ws = weekStart(start); ws <= date; ws = addDays(ws, 7)) {
+      totalUnits++
+      if (countInWeek(idx, h.id, ws) >= h.target) {
+        doneUnits++
+        longest = Math.max(longest, ++run)
+      } else if (ws !== weekStart(date)) run = 0
+    }
+  } else {
+    for (const d of range(start, date)) {
+      totalUnits++
+      if (dayDone(h, idx, d)) {
+        doneUnits++
+        longest = Math.max(longest, ++run)
+      } else if (d !== date) run = 0
+    }
+  }
+  return {
+    current,
+    longest: Math.max(longest, current.value),
+    doneUnits,
+    totalUnits,
+    pct: totalUnits ? Math.round((doneUnits / totalUnits) * 100) : 0,
+    start,
+  }
+}
+
+/** Зняти всі відмітки звички за день (разом із задачами таймлайну, що її закривали) */
+export async function clearHabitDay(h: Habit, date: DateStr) {
+  const list = await db.checks.where({ habitId: h.id, date }).toArray()
+  await db.transaction('rw', [db.checks, db.done], async () => {
+    await db.checks.bulkDelete(list.map((c) => c.id))
+    for (const c of list) if (c.taskId) await db.done.where({ taskId: c.taskId, date }).delete()
+  })
+}

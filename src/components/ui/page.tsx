@@ -1,59 +1,54 @@
-// Сторінка з великим заголовком, як у нативних iOS-апках:
-// при скролі великий заголовок ховається, а зверху з'являється маленький на розмитому фоні
+// Сторінка в стилі макета F (Primer): шапка на сірішому фоні з рамкою знизу,
+// зліва заголовок і підзаголовок, справа квадратні кнопки-іконки.
+// Шапка «липка» (sticky): при скролі лишається зверху.
+// 📖 sticky — елемент їде разом зі сторінкою, а дійшовши до краю, «прилипає»
 import * as React from 'react'
-import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 
 function Page({
   title,
   subtitle,
   actions,
+  below,
   children,
 }: {
   title: string
   subtitle?: React.ReactNode
   actions?: React.ReactNode
+  /** те, що стоїть у шапці під заголовком (фільтри, перемикач днів) */
+  below?: React.ReactNode
   children: React.ReactNode
 }) {
-  const ref = useRef<HTMLHeadingElement>(null)
-  const [collapsed, setCollapsed] = useState(false)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const io = new IntersectionObserver(([e]) => setCollapsed(!e.isIntersecting), { rootMargin: '-52px 0px 0px 0px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-
   return (
     <div className="flex flex-col">
-      {/* компактний навбар */}
-      <div className={cn('pt-safe fixed inset-x-0 top-0 z-30 transition-colors', collapsed ? 'bar-blur hairline-b' : 'bg-bg')}>
-        <div className="mx-auto flex h-11 max-w-lg items-center justify-end px-4">
-          <span className={cn('absolute inset-x-20 truncate text-center text-body font-semibold transition-opacity', collapsed ? 'opacity-100' : 'opacity-0')}>
-            {title}
-          </span>
-          <div className="text-accent z-10 flex items-center gap-4">{actions}</div>
+      <header className="pt-safe bg-subtle hairline-b sticky top-0 z-30">
+        <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-3.5">
+          <div className="min-w-0">
+            <h1 className="truncate text-[22px] leading-7 font-semibold">{title}</h1>
+            {subtitle && <div className="text-label-2 truncate text-[12px]">{subtitle}</div>}
+          </div>
+          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </div>
-      </div>
-      <div className="pt-safe" />
-      <div className="h-11" />
-      {/* великий заголовок */}
-      <div className="px-4 pb-2">
-        <h1 ref={ref} className="text-large-title font-bold tracking-[0.01em]">
-          {title}
-        </h1>
-        {subtitle && <div className="text-label-2 text-subhead">{subtitle}</div>}
-      </div>
-      <div className="flex flex-col gap-6 px-4 pt-2">{children}</div>
+        {below && <div className="px-4 pb-3.5">{below}</div>}
+      </header>
+      <div className="flex flex-col gap-3 px-4 pt-3.5">{children}</div>
     </div>
   )
 }
 
-/** Іконка-кнопка в навбарі */
-function NavIcon({ className, ...props }: React.ComponentProps<'button'>) {
-  return <button type="button" className={cn('text-accent grid size-8 place-items-center active:opacity-50 [&_svg]:size-[22px]', className)} {...props} />
+/** Квадратна кнопка-іконка 32×32 у шапці. primary — синя (головна дія, наприклад «+») */
+function NavIcon({ className, primary, ...props }: React.ComponentProps<'button'> & { primary?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        'grid size-8 place-items-center rounded-[8px] border active:opacity-60 [&_svg]:size-4',
+        primary ? 'bg-prim border-[rgb(var(--ink)/0.12)] text-white' : 'bg-btn border-line text-label',
+        className,
+      )}
+      {...props}
+    />
+  )
 }
 
 export { Page, NavIcon }

@@ -1,103 +1,137 @@
 /* =====================================================================
-   ТОКЕНИ КОЛЬОРІВ
-   Побудовані як системні кольори iOS (Apple Human Interface Guidelines):
-   кілька базових кольорів + альфаканали. Наприклад, «вторинний текст» —
-   це той самий базовий колір тексту, але з прозорістю 60%. Через це всі
-   відтінки автоматично правильні на будь-якому фоні, і темна тема — це
-   просто інша база.
+   ТОКЕНИ КОЛЬОРІВ — дизайн «F · Primer»
+   Палітра з дизайн-системи GitHub Primer: темна тема «dimmed» і світла.
+   Фони й рамки — суцільні кольори Primer, текст і заливки — одна база
+   з різною прозорістю (альфаканалом), як і раніше. Компоненти беруть
+   тільки ці змінні, тому темна тема — це просто інший набір значень.
 
    📖 Альфаканал — прозорість кольору: rgb(0 0 0 / .6) = чорний на 60%.
    📖 color-mix() — змішує колір із прозорим: «помаранчевий на 15%».
+   📖 Primer — відкрита дизайн-система GitHub (кольори, відступи, компоненти).
    ===================================================================== */
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* --- Фони (непрозорі, бо на них лягає все інше) --- */
-  --bg: #f2f2f7;            /* systemGroupedBackground — фон екрана */
-  --surface: #ffffff;        /* secondarySystemGroupedBackground — картки, списки */
-  --surface-raised: #ffffff; /* шторки й поповери */
+  /* --- Фони --- */
+  --bg: #ffffff;             /* canvas.default — фон екрана */
+  --subtle: #f6f8fa;         /* canvas.subtle — шапки, таббар, заголовки карток */
+  --surface: #ffffff;        /* картки (з рамкою) */
+  --surface-raised: #ffffff; /* шторки */
+  --border: #d0d7de;         /* border.default — рамки карток і полів */
+  --muted: #d8dee4;          /* neutral.muted — порожні квадратики, лічильники */
+  --btn: #f6f8fa;            /* фон звичайної кнопки */
 
-  /* --- Базові «чорнила» в RGB, щоб далі накладати прозорість --- */
-  --ink: 0 0 0;              /* основний текст */
-  --ink-soft: 60 60 67;      /* сірий для вторинного тексту та ліній */
-  --ink-fill: 120 120 128;   /* сірий для заливок */
+  /* --- Базові «чорнила» в RGB, щоб накладати прозорість --- */
+  --ink: 31 35 40;           /* fg.default */
+  --ink-soft: 101 109 118;   /* fg.muted */
+  --ink-fill: 140 149 159;
 
   /* --- Текст: одна база, різна прозорість --- */
   --label: rgb(var(--ink));
-  --label-2: rgb(var(--ink-soft) / 0.6);   /* secondaryLabel */
-  --label-3: rgb(var(--ink-soft) / 0.3);   /* tertiaryLabel */
-  --label-4: rgb(var(--ink-soft) / 0.18);  /* quaternaryLabel */
+  --label-2: rgb(var(--ink-soft));
+  --label-3: rgb(var(--ink-soft) / 0.6);
+  --label-4: rgb(var(--ink-soft) / 0.3);
 
-  /* --- Заливки (поля вводу, сегменти, неактивні стовпчики) --- */
-  --fill-1: rgb(var(--ink-fill) / 0.2);
-  --fill-2: rgb(var(--ink-fill) / 0.16);
-  --fill-3: rgb(var(--ink-fill) / 0.12);
+  /* --- Заливки --- */
+  --fill-1: rgb(var(--ink-fill) / 0.24);
+  --fill-2: rgb(var(--ink-fill) / 0.18);
+  --fill-3: rgb(var(--ink-fill) / 0.14);
   --fill-4: rgb(var(--ink-fill) / 0.08);
 
-  --separator: rgb(var(--ink-soft) / 0.29);
-  --overlay: rgb(0 0 0 / 0.4);
-  --bar: rgb(249 249 249 / 0.78);           /* напівпрозорі панелі з розмиттям */
-  --segment: #ffffff;                       /* вибраний сегмент перемикача */
+  --separator: var(--border);
+  --overlay: rgb(31 35 40 / 0.45);
+  --bar: var(--subtle);
+  --segment: #ffffff;
 
-  /* --- Системні кольори iOS (світла тема) --- */
-  --sys-red: #ff3b30;
-  --sys-orange: #ff9500;
-  --sys-yellow: #ffcc00;
-  --sys-green: #34c759;
-  --sys-mint: #00c7be;
-  --sys-teal: #30b0c7;
-  --sys-blue: #007aff;
-  --sys-indigo: #5856d6;
-  --sys-purple: #af52de;
-  --sys-pink: #ff2d55;
-  --sys-gray: #8e8e93;
+  /* --- Кольори звичок і подій (16 штук, як у макеті) --- */
+  --sys-red: #fa4549;
+  --sys-orange: #e16f24;
+  --sys-yellow: #d4a72c;
+  --sys-green: #2da44e;
+  --sys-teal: #2aa4ad;
+  --sys-blue: #0969da;
+  --sys-indigo: #5a64ea;
+  --sys-purple: #a475f9;
+  --sys-pink: #e85aad;
+  --sys-white: #ffffff;
+  --sys-gray: #8c959f;
+  --sys-black: #1f2328;
+  --sys-brown: #8b5a2b;
+  --sys-navy: #1f3f8a;
+  --sys-emerald: #0f9d6b;
+  --sys-burgundy: #9e1f45;
+  --sys-mint: var(--sys-teal);
 
-  --accent: var(--sys-blue);
+  /* --- Системні ролі --- */
+  --accent: #0969da;         /* лінки, підкреслення, вибране */
+  --prim: #0969da;           /* заливка головних кнопок і виконаних звичок */
+  --fire: #bf8700;           /* вогники серій */
+  --ok: #1a7f37;             /* «краще, ніж учора» */
+  --heat-0: #ebedf0;         /* календар року: від «нічого» до «все зроблено» */
+  --heat-1: #b6e3ff;
+  --heat-2: #80ccff;
+  --heat-3: #54aeff;
+  --heat-4: #0969da;
 }
 
 .dark {
-  --bg: #000000;
-  --surface: #1c1c1e;
-  --surface-raised: #1c1c1e;
+  --bg: #22272e;
+  --subtle: #2d333b;
+  --surface: #22272e;
+  --surface-raised: #2d333b;
+  --border: #444c56;
+  --muted: #373e47;
+  --btn: #373e47;
 
-  --ink: 255 255 255;
-  --ink-soft: 235 235 245;
-  --ink-fill: 118 118 128;
-
-  --label-2: rgb(var(--ink-soft) / 0.6);
-  --label-3: rgb(var(--ink-soft) / 0.3);
-  --label-4: rgb(var(--ink-soft) / 0.16);
+  --ink: 205 217 229;
+  --ink-soft: 118 131 144;
+  --ink-fill: 118 131 144;
 
   --fill-1: rgb(var(--ink-fill) / 0.36);
-  --fill-2: rgb(var(--ink-fill) / 0.32);
-  --fill-3: rgb(var(--ink-fill) / 0.24);
-  --fill-4: rgb(var(--ink-fill) / 0.18);
+  --fill-2: rgb(var(--ink-fill) / 0.3);
+  --fill-3: rgb(var(--ink-fill) / 0.22);
+  --fill-4: rgb(var(--ink-fill) / 0.12);
 
-  --separator: rgb(84 84 88 / 0.65);
-  --overlay: rgb(0 0 0 / 0.6);
-  --bar: rgb(22 22 23 / 0.8);
-  --segment: #636366;
+  --overlay: rgb(28 33 40 / 0.7);
+  --segment: #444c56;
 
-  /* --- Системні кольори iOS (темна тема — трохи світліші) --- */
-  --sys-red: #ff453a;
-  --sys-orange: #ff9f0a;
-  --sys-yellow: #ffd60a;
-  --sys-green: #30d158;
-  --sys-mint: #63e6e2;
-  --sys-teal: #40c8e0;
-  --sys-blue: #0a84ff;
-  --sys-indigo: #5e5ce6;
-  --sys-purple: #bf5af2;
-  --sys-pink: #ff375f;
-  --sys-gray: #8e8e93;
+  --sys-red: #f47067;
+  --sys-orange: #f69d50;
+  --sys-yellow: #e3b341;
+  --sys-green: #57ab5a;
+  --sys-teal: #39c5cf;
+  --sys-blue: #539bf5;
+  --sys-indigo: #7c83f5;
+  --sys-purple: #b083f0;
+  --sys-pink: #e275ad;
+  --sys-white: #f0f6fc;
+  --sys-gray: #768390;
+  --sys-black: #1c2128;
+  --sys-brown: #a8714a;
+  --sys-navy: #3a5bb0;
+  --sys-emerald: #2fb67f;
+  --sys-burgundy: #b0405c;
+
+  --accent: #539bf5;
+  --prim: #316dca;
+  --fire: #daaa3f;
+  --ok: #57ab5a;
+  --heat-0: #373e47;
+  --heat-1: #143d79;
+  --heat-2: #255ab2;
+  --heat-3: #316dca;
+  --heat-4: #6cb6ff;
 }
 
-/* Шторки в темній темі «підняті», як на iOS: фон #1C1C1E, комірки #2C2C2E */
+/* Шторки: у світлій темі поля сіруваті, у темній фон шторки світліший за поля */
+[data-vaul-drawer] {
+  --surface: var(--subtle);
+}
 .dark [data-vaul-drawer] {
-  --bg: #1c1c1e;
-  --surface: #2c2c2e;
+  --bg: #2d333b;
+  --surface: #22272e;
 }
 
 /* Токени → класи Tailwind (bg-surface, text-label-2, bg-fill-3, border-separator…).
@@ -123,6 +157,13 @@
   --color-sys-green: var(--sys-green);
   --color-sys-blue: var(--sys-blue);
   --color-sys-gray: var(--sys-gray);
+  --color-subtle: var(--subtle);
+  --color-line: var(--border);
+  --color-muted-fill: var(--muted);
+  --color-btn: var(--btn);
+  --color-prim: var(--prim);
+  --color-fire: var(--fire);
+  --color-ok: var(--ok);
 
   /* shadcn-сумісні імена */
   --color-background: var(--bg);
@@ -179,11 +220,11 @@
   }
   /* Коли відкрита шторка, сторінка позаду зменшується, а під нею чорний фон — як на iOS */
   html:has([data-vaul-drawer][data-state='open']) {
-    background: #000;
+    background: var(--subtle);
   }
   body {
     @apply bg-bg text-label text-body antialiased;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    font-family: "Mona Sans Variable", "Mona Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent;
     /* як у нативних апках: довгий тап не виділяє текст і не відкриває меню «Скопіювати» */
     -webkit-user-select: none;
@@ -193,7 +234,6 @@
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
     overscroll-behavior-y: none;
-    letter-spacing: -0.01em;
   }
   input,
   select,
@@ -219,14 +259,12 @@
 }
 /* Розмиття під напівпрозорими панелями, як у navbar/tabbar на iOS */
 .bar-blur {
-  background: var(--bar);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  background: var(--subtle);
 }
 /* «Волосяна» лінія 0.5px, як роздільники на iOS */
 .hairline-b {
-  box-shadow: inset 0 -0.5px 0 var(--separator);
+  box-shadow: inset 0 -1px 0 var(--border);
 }
 .hairline-t {
-  box-shadow: inset 0 0.5px 0 var(--separator);
+  box-shadow: inset 0 1px 0 var(--border);
 }
