@@ -1,4 +1,4 @@
-// Поле вводу. iOS-стиль: заливка замість рамки
+// Поле вводу в стилі Primer: рамка 1px, заокруглення 8px
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
@@ -7,7 +7,7 @@ function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
     <input
       type={type}
       className={cn(
-        'placeholder:text-label-3 bg-fill-3 text-label flex h-11 w-full min-w-0 rounded-[10px] px-3 text-body outline-none focus:ring-2 focus:ring-ring',
+        'placeholder:text-label-3 bg-surface border-line text-label flex h-11 w-full min-w-0 rounded-[8px] border px-3 text-[16px] outline-none focus:border-accent focus:ring-2 focus:ring-ring',
         className,
       )}
       {...props}

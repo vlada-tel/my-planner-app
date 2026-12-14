@@ -1,4 +1,5 @@
-// Сегментований перемикач (UISegmentedControl). Вибраний сегмент «їде» анімовано
+// Сегментований перемикач у стилі Primer (SegmentedControl):
+// рамка навколо, вибраний сегмент — підсвічений акцентом з тонкою рамкою
 import { cn } from '@/lib/utils'
 
 function Segmented<T extends string>({
@@ -12,23 +13,27 @@ function Segmented<T extends string>({
   options: { value: T; label: React.ReactNode }[]
   className?: string
 }) {
-  const i = Math.max(0, options.findIndex((o) => o.value === value))
   return (
-    <div className={cn('bg-fill-3 relative grid h-8 w-full rounded-[9px] p-[2px]', className)} style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
-      <div
-        className="bg-segment absolute inset-y-[2px] left-[2px] rounded-[7px] shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] transition-transform duration-200 ease-out"
-        style={{ width: `calc((100% - 4px) / ${options.length})`, transform: `translateX(${i * 100}%)` }}
-      />
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          onClick={() => onChange(o.value)}
-          className={cn('relative z-10 inline-flex items-center justify-center gap-1 text-footnote', value === o.value ? 'font-semibold' : 'font-medium')}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div
+      className={cn('bg-surface border-line grid h-9 w-full gap-1 rounded-[8px] border p-[3px]', className)}
+      style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}
+    >
+      {options.map((o) => {
+        const on = value === o.value
+        return (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onChange(o.value)}
+            className={cn(
+              'inline-flex items-center justify-center gap-1 rounded-[6px] border text-[13px] transition-colors',
+              on ? 'text-accent border-[color-mix(in_srgb,var(--accent)_55%,transparent)] bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] font-semibold' : 'text-label-2 border-transparent',
+            )}
+          >
+            {o.label}
+          </button>
+        )
+      })}
     </div>
   )
 }

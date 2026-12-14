@@ -52,18 +52,19 @@ export default function App() {
         {tab === 'day' && <Timeline data={data} />}
         {tab === 'habits' && <Habits data={data} />}
       </main>
-      {/* Таббар: напівпрозорий з розмиттям, активна вкладка — акцентним кольором */}
-      <nav className="bar-blur hairline-t pb-safe fixed inset-x-0 bottom-0 z-40">
-        <div className="mx-auto flex h-[50px] max-w-lg">
+      {/* Таббар у стилі макета: сірий фон, рамка зверху, активна вкладка — синя смужка зверху */}
+      <nav className="bg-subtle hairline-t pb-safe fixed inset-x-0 bottom-0 z-40">
+        <div className="mx-auto flex h-[54px] max-w-lg">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => setTab(id)}
-              // pt-[7px]: відступ іконки від верхнього краю таббару, як у системних апках
-              // неактивні — суцільний sys-gray, а не напівпрозорий label-2
-              className={cn('flex flex-1 flex-col items-center justify-start gap-[2px] pt-[7px] text-[10px] font-medium', tab === id ? 'text-accent' : 'text-sys-gray')}
+              className={cn(
+                'flex flex-1 flex-col items-center justify-center gap-1 text-[11px]',
+                tab === id ? 'text-label font-semibold shadow-[inset_0_2px_0_var(--accent)]' : 'text-label-2',
+              )}
             >
-              <Icon size={26} weight="fill" />
+              <Icon size={22} weight="fill" />
               {label}
             </button>
           ))}

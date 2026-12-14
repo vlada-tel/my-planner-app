@@ -2,20 +2,20 @@
 // Тап по кільцю — відмітка за сьогодні, тап по картці — детальна сторінка,
 // довге натискання — контекстне меню (вчора, минулі дні, редагування, порядок)
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, CircleCheck, CircleX, Flame, History, LayoutGrid, List, Pencil, Plus, Target, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, CircleCheck, CircleX, History, LayoutGrid, List, Pencil, Plus, Target, Trash2 } from 'lucide-react'
 import type { Data } from '@/lib/useData'
 import { db, type Habit } from '@/lib/db'
 import { clearHabitDay, countOn, dayDone, deleteHabit, habitProgress, streak, tapHabit } from '@/lib/logic'
 import { addDays, today, WEEKDAYS_SHORT, weekStart } from '@/lib/date'
-import { colorVar, tint } from '@/lib/colors'
+import { colorVar } from '@/lib/colors'
 import { Page, NavIcon } from '@/components/ui/page'
 import { Row, Section } from '@/components/ui/list'
-import { EmojiTile, EmptyState, ProgressRing } from '@/components/common'
+import { EmojiTile, EmptyState, FlameIcon, HabitCheck } from '@/components/common'
 import { HabitSheet } from './HabitSheet'
 import { HabitDetail, type DetailMode } from './HabitDetail'
 import { ContextMenu, type MenuItem } from '@/components/ui/context-menu'
 import { useLongPress } from '@/lib/useLongPress'
-import { GoalChip, GoalsSheet } from './Goals'
+import { FilterChip, GoalChip, GoalsSheet } from './Goals'
 import type { Goal } from '@/lib/db'
 import { cn } from '@/lib/utils'
 
@@ -96,7 +96,7 @@ export function Habits({ data }: { data: Data }) {
   return (
     <Page
       title="Звички"
-      subtitle={data.habits.length ? `${doneCount} з ${data.habits.length} виконано` : undefined}
+      subtitle={data.habits.length ? `${doneCount} з ${data.habits.length} виконано сьогодні` : undefined}
       actions={
         <>
           <NavIcon onClick={() => setGoalsOpen(true)} aria-label="Цілі">
@@ -105,33 +105,38 @@ export function Habits({ data }: { data: Data }) {
           <NavIcon onClick={toggleView} aria-label="Змінити вигляд">
             {view === 'cards' ? <List /> : <LayoutGrid />}
           </NavIcon>
-          <NavIcon onClick={() => openEditor()} aria-label="Додати звичку">
+          <NavIcon primary onClick={() => openEditor()} aria-label="Додати звичку">
             <Plus />
           </NavIcon>
         </>
       }
+      below={
+        data.goals.length > 0 ? (
+          // Фільтр по цілях — горизонтальна стрічка кнопок з лічильниками
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+            <FilterChip on={filter === 'all'} onClick={() => setFilter('all')} count={data.habits.length}>
+              Усі
+            </FilterChip>
+            {data.goals.map((g) => (
+              <GoalChip
+                key={g.id}
+                goal={g}
+                selected={filter === g.id}
+                count={data.habits.filter((h) => h.goalIds?.includes(g.id)).length}
+                onClick={() => setFilter(filter === g.id ? 'all' : g.id)}
+              />
+            ))}
+            {noGoal.length > 0 && (
+              <FilterChip on={filter === 'none'} onClick={() => setFilter('none')} count={noGoal.length}>
+                Без цілі
+              </FilterChip>
+            )}
+          </div>
+        ) : undefined
+      }
     >
-      {/* Фільтр по цілях — горизонтальна стрічка пігулок */}
-      {data.goals.length > 0 && (
-        <div className="no-scrollbar -mx-4 -mb-2 flex gap-2 overflow-x-auto px-4">
-          <FilterPill on={filter === 'all'} onClick={() => setFilter('all')}>
-            Усі
-          </FilterPill>
-          {data.goals.map((g) => (
-            <span key={g.id} className="shrink-0">
-              <GoalChip goal={g} selected={filter === g.id} onClick={() => setFilter(filter === g.id ? 'all' : g.id)} />
-            </span>
-          ))}
-          {noGoal.length > 0 && (
-            <FilterPill on={filter === 'none'} onClick={() => setFilter('none')}>
-              Без цілі · {noGoal.length}
-            </FilterPill>
-          )}
-        </div>
-      )}
-
       {noGoal.length > 0 && filter === 'all' && (
-        <button onClick={() => setFilter('none')} className="bg-surface text-label-2 rounded-[10px] px-4 py-3 text-left text-subhead">
+        <button onClick={() => setFilter('none')} className="border-line text-label-2 rounded-[8px] border px-3 py-2.5 text-left text-[13px]">
           ⚠️ {noGoal.length} звич. без цілі. Відкрий і признач ціль
         </button>
       )}
@@ -139,7 +144,7 @@ export function Habits({ data }: { data: Data }) {
       {!data.habits.length && <EmptyState emoji="🌱" title="Ще жодної звички" text="Тисни «+» і додай першу. Наприклад, вправи для стоп на 10 хв" />}
 
       {view === 'cards' ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           {items.map((it) => (
             <HabitCard key={it.h.id} {...it} data={data} />
           ))}
@@ -168,23 +173,11 @@ export function Habits({ data }: { data: Data }) {
         anchor={menu?.rect ?? null}
         onClose={() => setMenu(null)}
         items={menu ? menuItems(menu.h) : []}
-        preview={menuItem && (view === 'cards' ? <HabitCard {...menuItem} data={data} /> : <div className="bg-surface overflow-hidden rounded-[10px]"><HabitRow {...menuItem} data={data} /></div>)}
+        preview={menuItem && (view === 'cards' ? <HabitCard {...menuItem} data={data} /> : <div className="bg-surface border-line overflow-hidden rounded-[8px] border"><HabitRow {...menuItem} data={data} /></div>)}
       />
       <HabitSheet open={open} onOpenChange={setOpen} habit={editing} goals={data.goals} presetGoal={typeof filter === 'number' ? filter : undefined} />
       <GoalsSheet open={goalsOpen} onOpenChange={setGoalsOpen} goals={data.goals} habits={data.habits} />
     </Page>
-  )
-}
-
-function FilterPill({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn('h-8 shrink-0 rounded-full px-3.5 text-subhead font-medium active:opacity-60', on ? 'bg-label text-bg' : 'bg-fill-3 text-label')}
-    >
-      {children}
-    </button>
   )
 }
 
@@ -201,120 +194,105 @@ interface ItemProps {
 
 function kindLabel(h: Habit) {
   const dur = h.duration === 1 ? '1 хв' : h.duration >= 60 ? `${h.duration / 60} год` : `${h.duration} хв`
-  if (h.kind === 'daily') return `Щодня · ${dur}`
-  if (h.kind === 'perDay') return `${h.target}× на день · ${dur}`
-  return `${h.target}× на тиждень · ${dur}`
+  if (h.kind === 'daily') return `щодня · ${dur}`
+  if (h.kind === 'perDay') return `${h.target} на день · ${dur}`
+  return `${h.target} на тиж · ${dur}`
 }
 
-function StreakBadge({ s }: { s: ItemProps['s'] }) {
+/** «🔥 9 дн  щодня · 10 хв» — серія і як часто, одним рядком однакового розміру */
+function MetaLine({ h, s }: { h: Habit; s: ItemProps['s'] }) {
   return (
-    <span className={cn('inline-flex items-center gap-0.5 text-footnote font-semibold tabular-nums', s.value ? 'text-sys-orange' : 'text-label-3')}>
-      <Flame className={cn('size-3.5', s.value && 'fill-current')} />
-      {s.value} {s.unit}
+    <span className="text-label-2 flex min-w-0 items-center gap-1.5 text-[11px]">
+      <span className={cn('inline-flex shrink-0 items-center gap-0.5 font-semibold tabular-nums', s.value ? 'text-fire' : 'text-label-3')}>
+        <FlameIcon size={13} />
+        {s.value} {s.unit}
+      </span>
+      <span className="truncate">{kindLabel(h)}</span>
     </span>
   )
 }
 
-/** Останні 7 днів квадратиками */
-/** Поточний тиждень квадратиками: завжди з понеділка по неділю.
- *  Майбутні дні — пунктирна рамка, сьогодні — підписаний жирніше */
-function WeekDots({ h, data }: { h: Habit; data: Data }) {
+/** Поточний тиждень квадратиками, завжди з понеділка по неділю.
+ *  Виконано — колір звички, частково — блідіше, нічого — сірий, сьогодні — з обводкою.
+ *  labels: 'top' (у списку) або 'bottom' (у плитках) */
+function WeekDots({ h, data, cell, labels }: { h: Habit; data: Data; cell: number; labels: 'top' | 'bottom' }) {
   const target = h.kind === 'perDay' ? h.target : 1
   const t = today()
   const ws = weekStart(t)
+  const gap = cell > 12 ? 4 : 3
+  const cols = { gridTemplateColumns: `repeat(7, ${cell}px)`, gap }
+  const letters = (
+    <span className="text-label-2 grid text-center text-[9px] leading-[10px]" style={cols}>
+      {WEEKDAYS_SHORT.map((d) => (
+        <span key={d}>{d[0]}</span>
+      ))}
+    </span>
+  )
   return (
-    <div className="flex gap-[3px]">
-      {Array.from({ length: 7 }, (_, i) => {
-        const d = addDays(ws, i)
-        const future = d > t
-        const n = countOn(data.idx, h.id, d)
-        const k = Math.min(1, n / target)
-        return (
-          <div key={d} className="flex flex-col items-center gap-0.5">
-            <div
-              className={cn('size-3.5 rounded-[4px]', future && 'border-label-4 border border-dashed')}
-              style={{ background: future ? undefined : n ? tint(h.color, 35 + 65 * k) : 'var(--fill-3)' }}
+    <span className="flex flex-col gap-[3px]">
+      {labels === 'top' && letters}
+      <span className="grid" style={cols}>
+        {Array.from({ length: 7 }, (_, i) => {
+          const d = addDays(ws, i)
+          const n = countOn(data.idx, h.id, d)
+          const k = Math.min(1, n / target)
+          return (
+            <span
+              key={d}
+              className={cn(d > t && 'opacity-40')}
+              style={{
+                height: cell,
+                borderRadius: 3,
+                background: n ? (k >= 1 ? colorVar(h.color) : `color-mix(in srgb, ${colorVar(h.color)} 45%, var(--muted))`) : 'var(--muted)',
+                outline: d === t ? '1.5px solid var(--label-2)' : undefined,
+                outlineOffset: d === t ? 1 : undefined,
+              }}
             />
-            <span className={cn('text-[9px] leading-none', d === t ? 'text-label font-semibold' : 'text-label-3')}>{WEEKDAYS_SHORT[i]}</span>
-          </div>
-        )
-      })}
-    </div>
+          )
+        })}
+      </span>
+      {labels === 'bottom' && letters}
+    </span>
   )
 }
 
-function RingButton({ h, p, onTap, size }: { h: Habit; p: ItemProps['p']; onTap: () => void; size: number }) {
+/** Виконана сьогодні звичка підсвічується акцентом (рамка + легка заливка) */
+const doneStyle = { borderColor: 'color-mix(in srgb, var(--accent) 55%, transparent)', background: 'color-mix(in srgb, var(--accent) 10%, var(--surface))' }
+
+function HabitCard({ h, p, s, data, onTap, onOpen, onMenu }: ItemProps) {
+  const press = useLongPress(onMenu, onOpen)
   return (
-    <button
-      onClick={(e) => {
-        e.stopPropagation()
-        onTap()
-      }}
-      // кільце — окрема кнопка: довге натискання на ньому не відкриває меню картки
-      onPointerDown={(e) => e.stopPropagation()}
-      className="transition-transform active:scale-90"
-      aria-label={`Відмітити «${h.name}»`}
+    <div
+      {...press}
+      className="bg-surface border-line flex cursor-pointer flex-col gap-2.5 rounded-[10px] border p-3 transition-transform select-none active:scale-[0.97]"
+      style={p.complete ? doneStyle : undefined}
     >
-      <ProgressRing value={p.done / p.target} color={h.color} size={size}>
-        {p.complete ? (
-          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke={colorVar(h.color)} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
-        ) : p.target > 1 ? (
-          // дріб тільки коли треба кілька разів; для «раз на день» — порожнє кільце
-          <span className="text-caption font-semibold tabular-nums">
-            {p.done}/{p.target}
-          </span>
-        ) : null}
-      </ProgressRing>
-    </button>
-  )
-}
-
-function GoalLine({ goals }: { goals: Goal[] }) {
-  if (!goals.length) return <span className="text-sys-orange text-caption">без цілі</span>
-  return <span className="text-label-2 truncate text-caption">{goals.map((g) => `${g.emoji} ${g.name}`).join(' · ')}</span>
-}
-
-function HabitCard({ h, p, s, data, goals, onTap, onOpen, onMenu }: ItemProps) {
-  const press = useLongPress(onMenu, onOpen)
-  return (
-    <div {...press} className="bg-surface flex cursor-pointer flex-col gap-3 rounded-2xl p-3.5 transition-transform select-none active:scale-[0.97]">
-      <div className="flex items-start justify-between">
-        <EmojiTile emoji={h.emoji} color={h.color} size={40} />
-        <RingButton h={h} p={p} onTap={onTap} size={44} />
+      <div className="flex items-center justify-between">
+        <EmojiTile emoji={h.emoji} color={h.color} size={36} />
+        <HabitCheck done={p.done} target={p.target} color={h.color} onTap={onTap} label={`Відмітити «${h.name}»`} />
       </div>
-      <div>
-        <div className="line-clamp-2 text-callout leading-tight font-semibold">{h.name}</div>
-        <div className="text-label-2 mt-0.5 text-caption">{kindLabel(h)}</div>
-        <div className="mt-1 flex">
-          <GoalLine goals={goals} />
-        </div>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="line-clamp-2 text-[14px] leading-[18px] font-semibold">{h.name}</span>
+        <MetaLine h={h} s={s} />
       </div>
-      <div className="flex flex-col gap-2">
-        <StreakBadge s={s} />
-        <WeekDots h={h} data={data} />
-      </div>
+      <WeekDots h={h} data={data} cell={15} labels="bottom" />
     </div>
   )
 }
 
-function HabitRow({ h, p, s, data, goals, onTap, onOpen, onMenu }: ItemProps) {
+function HabitRow({ h, p, s, data, onTap, onOpen, onMenu }: ItemProps) {
   const press = useLongPress(onMenu, onOpen)
   return (
-    <Row {...press} inset={62} className="cursor-pointer py-2.5 active:bg-fill-4">
+    <Row {...press} className="cursor-pointer gap-2.5 py-2.5 active:bg-fill-4" style={p.complete ? { background: doneStyle.background } : undefined}>
       <EmojiTile emoji={h.emoji} color={h.color} size={34} />
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-medium">{h.name}</div>
-        <div className="flex">
-          <GoalLine goals={goals} />
-        </div>
-        <div className="mt-1 flex items-center gap-3">
-          <StreakBadge s={s} />
-          <WeekDots h={h} data={data} />
-        </div>
-      </div>
-      <RingButton h={h} p={p} onTap={onTap} size={40} />
+      <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+        <span className="line-clamp-2 text-[14px] leading-[17px] font-semibold">{h.name}</span>
+        <MetaLine h={h} s={s} />
+      </span>
+      <WeekDots h={h} data={data} cell={11} labels="top" />
+      <span className="ml-1.5">
+        <HabitCheck done={p.done} target={p.target} color={h.color} onTap={onTap} label={`Відмітити «${h.name}»`} />
+      </span>
     </Row>
   )
 }

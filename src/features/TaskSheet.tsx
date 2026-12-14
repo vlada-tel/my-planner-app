@@ -1,15 +1,13 @@
-// Шторка створення/редагування події — форма як у Календарі iOS
+// Шторка створення/редагування події — форма «Нова подія» з макета F
 import { useEffect, useState } from 'react'
-import { db, type Habit, type Task } from '@/lib/db'
+import { db, type Goal, type Habit, type Task } from '@/lib/db'
 import { deleteTask } from '@/lib/logic'
 import { minToTime, timeToMin, type DateStr } from '@/lib/date'
-import { BarButton, Sheet, SheetBar, SheetBody } from '@/components/ui/sheet'
-import { BareInput } from '@/components/ui/input'
-import { FieldRow, Row, Section } from '@/components/ui/list'
-import { Chips, ColorPicker, EmojiInput, WeekdayPicker } from '@/components/common'
+import { CloseButton, Sheet, SheetBar, SheetBody, SheetFooter } from '@/components/ui/sheet'
+import { GoalChip } from './Goals'
+import { Input } from '@/components/ui/input'
+import { ColorPicker, DurationStepper, EmojiInput, Field, WeekdayPicker } from '@/components/common'
 
-const TASK_DURATIONS = [1, 10, 15, 20, 30, 45, 60, 90, 120]
-const fmt = (m: number) => (m < 60 ? `${m} хв` : m % 60 ? `${Math.floor(m / 60)} год ${m % 60}` : `${m / 60} год`)
 
 export interface TaskDraft {
   task?: Task
@@ -17,10 +15,10 @@ export interface TaskDraft {
   habit?: Habit
 }
 
-/** Нативний iOS-пікер часу, схований під «пігулкою» */
-function TimePill({ value, onChange }: { value: number; onChange: (m: number) => void }) {
+/** Поле часу: виглядає як звичайне поле, а під ним прихований нативний iOS-пікер */
+function TimeField({ value, onChange }: { value: number; onChange: (m: number) => void }) {
   return (
-    <span className="bg-fill-3 text-label relative rounded-[8px] px-2.5 py-1.5 text-body tabular-nums">
+    <span className="bg-surface border-line relative flex h-11 items-center rounded-[8px] border px-3 text-[16px] tabular-nums">
       {minToTime(value)}
       <input
         type="time"
@@ -39,12 +37,14 @@ export function TaskSheet({
   draft,
   date,
   habits,
+  goals = [],
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
   draft: TaskDraft
   date: DateStr
   habits: Habit[]
+  goals?: Goal[]
 }) {
   const [f, setF] = useState({ title: '', emoji: '📌', color: 'blue', start: 540, duration: 30, repeat: [] as number[], habitId: undefined as number | undefined })
 
@@ -88,80 +88,80 @@ export function TaskSheet({
   }
 
   const isRepeat = !!draft.task?.repeat.length
+  const linked = habits.find((h) => h.id === f.habitId)
+  const linkedGoal = linked?.goalIds?.length ? goals.find((g) => g.id === linked.goalIds![0]) : undefined
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetBar
-        left={<BarButton onClick={() => onOpenChange(false)}>Скасувати</BarButton>}
-        title={draft.task ? 'Подія' : 'Нова подія'}
-        right={
-          <BarButton strong onClick={save} disabled={!f.title.trim()}>
-            {draft.task ? 'Готово' : 'Додати'}
-          </BarButton>
-        }
-      />
+      <SheetBar title={draft.task ? 'Подія' : 'Нова подія'} right={<CloseButton onClick={() => onOpenChange(false)} />} />
       <SheetBody>
-        <Section>
-          <Row>
+        <Field label="Назва">
+          <div className="flex gap-2">
             <EmojiInput value={f.emoji} color={f.color} onChange={(v) => set('emoji', v)} />
-            <BareInput placeholder="Що робимо?" value={f.title} onChange={(e) => set('title', e.target.value)} />
-          </Row>
-        </Section>
+            <Input placeholder="Що робимо?" value={f.title} onChange={(e) => set('title', e.target.value)} />
+          </div>
+        </Field>
 
-        <Section>
-          <FieldRow label="Початок">
-            <TimePill value={f.start} onChange={(m) => set('start', m)} />
-          </FieldRow>
-          <FieldRow label="Кінець">
-            <span className="tabular-nums">{minToTime(f.start + f.duration)}</span>
-          </FieldRow>
-          <Row className="flex-col items-start gap-2.5 py-3">
-            <span className="text-label-2 text-subhead">Тривалість</span>
-            <Chips value={f.duration} options={TASK_DURATIONS} onChange={(v) => set('duration', v)} format={fmt} />
-          </Row>
-        </Section>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Field label="Початок">
+            <TimeField value={f.start} onChange={(m) => set('start', m)} />
+          </Field>
+          <Field label="Кінець">
+            {/* змінюємо кінець — перераховується тривалість */}
+            <TimeField value={f.start + f.duration} onChange={(m) => m > f.start && set('duration', m - f.start)} />
+          </Field>
+        </div>
+
+        <Field label="Тривалість">
+          <DurationStepper value={f.duration} onChange={(v) => set('duration', v)} />
+        </Field>
 
         {habits.length > 0 && (
-          <Section footer="Відмітка події автоматично зарахується у звичку, і навпаки">
-            <FieldRow label="Звичка">
-              <select value={f.habitId ?? ''} onChange={(e) => pickHabit(e.target.value)} className="text-label-2 max-w-48 appearance-none bg-transparent text-right outline-none">
-                <option value="">Немає</option>
+          <Field label="Зарахувати у звичку" hint="Відмітка події автоматично зарахується у звичку, і навпаки">
+            <label className="bg-surface border-line relative flex h-11 items-center gap-2 rounded-[8px] border px-3 text-[15px]">
+              {linked ? (
+                <>
+                  <span>{linked.emoji}</span>
+                  <span className="min-w-0 flex-1 truncate">{linked.name}</span>
+                  {linkedGoal && <GoalChip goal={linkedGoal} small />}
+                </>
+              ) : (
+                <span className="text-label-2 flex-1">Не зараховувати</span>
+              )}
+              <select value={f.habitId ?? ''} onChange={(e) => pickHabit(e.target.value)} className="absolute inset-0 opacity-0" aria-label="Звичка">
+                <option value="">Не зараховувати</option>
                 {habits.map((h) => (
                   <option key={h.id} value={h.id}>
                     {h.emoji} {h.name}
                   </option>
                 ))}
               </select>
-              <span className="text-label-3">⌄</span>
-            </FieldRow>
-          </Section>
+            </label>
+          </Field>
         )}
 
-        <Section header="Повтор" footer="Без вибраних днів подія разова">
-          <Row className="py-3">
-            <WeekdayPicker value={f.repeat} onChange={(v) => set('repeat', v)} />
-          </Row>
-        </Section>
+        <Field label="Повтор" hint="Без вибраних днів подія разова">
+          <WeekdayPicker value={f.repeat} onChange={(v) => set('repeat', v)} />
+        </Field>
 
-        <Section header="Колір">
-          <Row className="py-4">
-            <ColorPicker value={f.color} onChange={(c) => set('color', c)} />
-          </Row>
-        </Section>
+        <Field label="Колір">
+          <ColorPicker value={f.color} onChange={(c) => set('color', c)} />
+        </Field>
 
         {draft.task && (
-          <Section>
+          <div className="flex flex-col gap-2">
             {isRepeat && (
-              <Row onClick={() => remove(true)} className="text-sys-red justify-center">
+              <button type="button" onClick={() => remove(true)} className="text-sys-red border-line h-10 rounded-[8px] border text-[14px] font-semibold active:opacity-60">
                 Прибрати тільки цей день
-              </Row>
+              </button>
             )}
-            <Row onClick={() => remove(false)} className="text-sys-red justify-center">
+            <button type="button" onClick={() => remove(false)} className="text-sys-red border-line h-10 rounded-[8px] border text-[14px] font-semibold active:opacity-60">
               {isRepeat ? 'Видалити всі повтори' : 'Видалити подію'}
-            </Row>
-          </Section>
+            </button>
+          </div>
         )}
       </SheetBody>
+      <SheetFooter onCancel={() => onOpenChange(false)} onSubmit={save} disabled={!f.title.trim()} submitLabel={draft.task ? 'Зберегти' : 'Додати подію'} />
     </Sheet>
   )
 }
